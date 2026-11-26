@@ -8,7 +8,8 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 ScrollTrigger.config({ ignoreMobileResize: true });
 
 // Lenis örneği App içinde kurulur; menü ve "başa dön" buradan erişir.
-export const kaydirici = { lenis: null };
+// programli: menü bağlantısıyla yapılan kaydırma sürerken true (kaydırma kilidi bunu yakalamaz).
+export const kaydirici = { lenis: null, programli: false };
 
 export const hareketAzalt = () =>
     typeof window !== 'undefined' &&
@@ -17,7 +18,20 @@ export const hareketAzalt = () =>
 
 export function git(hedef) {
     const el = typeof hedef === 'string' ? document.querySelector(hedef) : hedef;
-    if (kaydirici.lenis) kaydirici.lenis.scrollTo(el ?? 0, { duration: 1.4 });
+    if (kaydirici.lenis) {
+        kaydirici.programli = true;
+        // lock: yolda gelen tekerlek/dokunmatik yüzey hareketi (ör. önceki kaydırmanın ataleti) menü
+        // kaydırmasını yarıda kesmesin. force: sembol sahnesinin kaydırma kilidi sürerken de çalışsın.
+        clearTimeout(kaydirici.bayrakZaman);
+        kaydirici.lenis.scrollTo(el ?? 0, {
+            duration: 1.4,
+            lock: true,
+            force: true,
+            onComplete: () => { kaydirici.programli = false; },
+        });
+        // Bir aksilik olursa bayrak takılı kalmasın (süreden belirgin uzun: yol bitmeden düşmesin)
+        kaydirici.bayrakZaman = setTimeout(() => { kaydirici.programli = false; }, 2400);
+    }
     else if (el) el.scrollIntoView({ behavior: hareketAzalt() ? 'auto' : 'smooth' });
     else window.scrollTo(0, 0);
 }

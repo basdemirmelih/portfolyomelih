@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollTrigger, hareketAzalt } from '../lib/anim';
+import { ScrollTrigger, hareketAzalt, kaydirici } from '../lib/anim';
 import { renk } from './renk';
 
 // Sıra motor.js'teki SEKILLER ile aynıdır: kalkan, nişangâh, </>, oyun kolu.
@@ -30,14 +30,10 @@ const ALANLAR = [
     },
 ];
 
-// motor.js'teki sahneDurumu ile aynı hesap: hangi şekil öne çıktıysa onun başlığı görünür.
+// motor.js'teki aktifSekil ile aynı hesap: hangi şekil hedefse onun başlığı görünür.
 // (motor.js'i buraya almıyoruz; Three.js ana pakete girmesin.)
 const SON = ALANLAR.length - 1;
-const aktifAlan = (q) => {
-    const j = Math.min(SON - 1, Math.floor(q * SON));
-    const ilerleme = (q * SON - j - 0.3) / 0.5;
-    return ilerleme > 0.5 ? j + 1 : j;
-};
+const aktifAlan = (q) => Math.max(0, Math.min(SON, Math.round(q * SON)));
 
 const ParticleStage = ({ fontlarHazir }) => {
     const bolum = useRef(null);
@@ -53,6 +49,7 @@ const ParticleStage = ({ fontlarHazir }) => {
         // telefon moduna (az parçacık) düşmesin.
         const mobil = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 700;
 
+        let kilitHedef = null; // kaydırma kilidinin gittiği durak (kayma sürerken); aşağıda kullanılır
         const tetik = azalt ? null : ScrollTrigger.create({
             trigger: bolum.current,
             start: 'top top',
@@ -63,10 +60,72 @@ const ParticleStage = ({ fontlarHazir }) => {
             invalidateOnRefresh: true,
             onUpdate: (self) => {
                 if (ilerleme.current) ilerleme.current.style.transform = `scaleX(${self.progress.toFixed(4)})`;
-                const yeni = aktifAlan(self.progress);
+                // Kilit bir sonraki durağa giderken başlık hedefe göre seçilir (kaymanın ortasını beklemez)
+                const yeni = kilitHedef !== null && kilitHedef >= 0 ? kilitHedef : aktifAlan(self.progress);
                 setAktif((a) => (a === yeni ? a : yeni));
             },
         });
+
+        // Kaydırma kilidi (fareli bilgisayarlar): sayfanın başından sahnenin sonuna kadar her kaydırma
+        // hareketi sayfayı bir sonraki (ya da önceki) durağa oturtur. Duraklar: -1 = sayfa başı (ad),
+        // 0..SON = semboller. Geçiş, kayma başlar başlamaz kendi süresinde baştan sona oynar.
+        // Lenis ile birlikte çalışır (GSAP'in hazır snap'i Lenis'in akıcı kaydırmasıyla çakışıyordu).
+        let durak = window.scrollY < 5 ? -1 : null; // en son oturulan durak; bilinmiyorsa null
+        let cikiyor = false;     // sahnenin sonundan dışarı serbest kaydırma
+        let oncekiY = window.scrollY;
+        let lenisKapat = null;
+        let baglaZaman = 0;
+        const durakY = (i) => (i < 0 ? 0 : tetik.start + (tetik.end - tetik.start) * (i / SON));
+        const kilitle = (lenis, hedef) => {
+            kilitHedef = hedef;
+            if (hedef >= 0) setAktif(hedef);
+            lenis.scrollTo(durakY(hedef), {
+                // Ada dönüşte sayfa kristallerden önce yerine oturur (kristaller duran ada iner, adla
+                // birlikte havada kaymaz); addan kalkana giderken mesafe uzun, biraz daha uzun sürer.
+                duration: hedef < 0 ? 0.85 : (durak < 0 ? 1.3 : 1.1),
+                lock: true,
+                force: true,
+                easing: (x) => 1 - (1 - x) ** 3,
+                onComplete: () => {
+                    durak = hedef;
+                    // Dokunmatik yüzeyin ataletiyle gelen ek kaydırmalar bir sonraki durağı tetiklemesin
+                    setTimeout(() => { kilitHedef = null; oncekiY = lenis.scroll; }, 380);
+                },
+            });
+        };
+        const kaydirmaKilidi = (lenis) => {
+            if (!tetik) return;
+            const y = lenis.scroll;
+            const yon = Math.sign(y - oncekiY);
+            oncekiY = y;
+            // Menü bağlantısıyla yapılan kaydırma kilide takılmaz. Kilit o sırada bir durağa gidiyorsa
+            // menü kaydırması onu geçersiz kılar: kilidin bitişi hiç gelmeyeceği için burada bırakılır.
+            if (kaydirici.programli) { durak = null; kilitHedef = null; return; }
+            if (kilitHedef !== null || !yon) return;
+            if (y > tetik.end + 1) { durak = null; cikiyor = false; return; }
+            if (cikiyor) return;
+            let hedef;
+            if (durak === null) {
+                // Durak bilinmiyor (aşağıdan geri gelindi, menüyle atlandı): hareket yönündeki ilk durak
+                const duraklar = [];
+                for (let i = -1; i <= SON; i += 1) duraklar.push(i);
+                hedef = yon > 0
+                    ? duraklar.find((i) => durakY(i) > y + 3)
+                    : [...duraklar].reverse().find((i) => durakY(i) < y - 3);
+                if (hedef === undefined) return;
+            } else {
+                if (Math.abs(y - durakY(durak)) < 3) return;
+                hedef = durak + yon;
+                if (hedef < -1) return;
+                if (hedef > SON) { cikiyor = true; durak = null; return; } // sondan serbest çıkış
+            }
+            kilitle(lenis, hedef);
+        };
+        const bagla = () => {
+            if (!kaydirici.lenis) { baglaZaman = setTimeout(bagla, 200); return; }
+            lenisKapat = kaydirici.lenis.on('scroll', kaydirmaKilidi);
+        };
+        if (tetik && !mobil) bagla();
 
         const giris = document.getElementById('basa');
         // Ad, parçacıklara dönüşürken satır satır söner. Opaklık her satıra ayrı yazılır: satırlar kendi
@@ -86,14 +145,20 @@ const ParticleStage = ({ fontlarHazir }) => {
             const sonrasi = tetik ? Math.max(0, y - tetik.end) : 0;
             return {
                 scrollY: y,
+                hedef: kilitHedef, // kilit bir durağa giderken hedef sembol (yoksa null)
                 giris: Math.min(1, y / girisYuk),
                 sahne: tetik && y >= tetik.start ? Math.max(sahne, 0.0001) : 0,
                 sonrasi,
                 isimOpaklik: (o) => {
-                    if (!isimSatirlari.length || Math.abs(o - sonIsimOpaklik) < 0.01) return;
+                    if (!isimSatirlari.length) return;
+                    // Uç değerler (0 ve 1) her zaman yazılır: yazı yarım saydam ya da bulanık takılı kalmasın
+                    const uc = o <= 0 || o >= 1;
+                    if (o === sonIsimOpaklik || (!uc && Math.abs(o - sonIsimOpaklik) < 0.01)) return;
                     sonIsimOpaklik = o;
                     const v = String(o);
-                    isimSatirlari.forEach((el) => { el.style.opacity = v; });
+                    // Odak çekme: yazı parçacıkların içinden bulanıktan nete belirir (tersinde bulanıklaşıp söner)
+                    const bulanik = o >= 1 || o <= 0 ? '' : `blur(${((1 - o) * 7).toFixed(2)}px)`;
+                    isimSatirlari.forEach((el) => { el.style.opacity = v; el.style.filter = bulanik; });
                 },
             };
         };
@@ -109,11 +174,13 @@ const ParticleStage = ({ fontlarHazir }) => {
 
         return () => {
             iptal = true;
+            clearTimeout(baglaZaman);
+            if (typeof lenisKapat === 'function') lenisKapat();
             motor.current?.yokEt();
             motor.current = null;
             ScrollTrigger.removeEventListener('refresh', girisOlc);
             tetik?.kill(true); // sabitlemeyi geri al: bölüm DOM'daki yerine döner
-            isimSatirlari.forEach((el) => { el.style.opacity = ''; });
+            isimSatirlari.forEach((el) => { el.style.opacity = ''; el.style.filter = ''; });
         };
     }, [fontlarHazir, azalt]);
 

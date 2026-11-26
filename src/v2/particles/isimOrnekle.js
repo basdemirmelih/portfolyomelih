@@ -10,7 +10,20 @@ export function isimOrnekle(adet, gorunur) {
     const olcek = 0.5;
     const sy = window.scrollY;
     // Tuval yalnızca adın kapladığı şerit kadar: bütün ekranı çizip taramak telefonda yavaştı.
-    const kutular = harfler.map((h) => h.getBoundingClientRect());
+    // Harflerin son (animasyonsuz) yeri: girişteki harf animasyonu (aşağıdan kayma) sürerken ölçülse
+    // bile o anki kayma çıkarılır. Yoksa yavaş açılan sayfada kristal ad, yazının altında oluşuyordu.
+    const kutular = harfler.map((h) => {
+        const r = h.getBoundingClientRect();
+        const tr = getComputedStyle(h).transform;
+        let tx = 0;
+        let ty = 0;
+        if (tr && tr !== 'none') {
+            const m = new DOMMatrixReadOnly(tr);
+            tx = m.m41;
+            ty = m.m42;
+        }
+        return { left: r.left - tx, right: r.right - tx, top: r.top - ty, bottom: r.bottom - ty, width: r.width, height: r.height };
+    });
     const pay = 40;
     const x0 = Math.max(0, Math.min(...kutular.map((k) => k.left)) - pay);
     const y0 = Math.min(...kutular.map((k) => k.top)) + sy - pay;
@@ -26,7 +39,6 @@ export function isimOrnekle(adet, gorunur) {
     ctx.fillStyle = '#fff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-    if ('fontStretch' in ctx) ctx.fontStretch = 'expanded';
 
     harfler.forEach((h, hi) => {
         const r = kutular[hi];
@@ -36,7 +48,10 @@ export function isimOrnekle(adet, gorunur) {
         const ust = parseFloat(stil.paddingTop) || 0;
         const kutuUst = r.top + ust;
         const kutuYuk = r.height - ust;
-        ctx.font = `800 ${boyut}px "Archivo"`;
+        // Sayfadaki gibi geniş (expanded) kesim, yazı tipi kısaltmasının içinde verilir: ayrı
+        // ctx.fontStretch ayarı her ctx.font atamasında sıfırlanıyordu ve harfler dar çizilip
+        // esnetiliyordu (taneler yazının tam üstüne oturmuyordu).
+        ctx.font = `800 expanded ${boyut}px "Archivo"`;
         const olcum = ctx.measureText(h.textContent);
         const cx = r.left + r.width / 2;
         // Harf kutusunun ortasını yazının görsel ortasına hizala
@@ -44,7 +59,6 @@ export function isimOrnekle(adet, gorunur) {
         const taban = kutuUst + sy + kutuYuk / 2 + yukseklik / 2 - olcum.actualBoundingBoxDescent;
         ctx.save();
         ctx.translate(cx, taban);
-        if (olcum.width > 0) ctx.scale((r.width * 0.97) / olcum.width, 1);
         ctx.fillText(h.textContent, 0, 0);
         // İ: sayfadaki noktanın aynısı (v2.css .harf--i): gövde genişliğinde (.202em), .075em kalınlığında,
         // büyük harfin (.70em) .065em üstünde. Çizim harfin ortasına göre yapıldığı için gövde merkezine kaydırılır.
@@ -75,5 +89,6 @@ export function isimOrnekle(adet, gorunur) {
         konum[i * 3 + 2] = (Math.random() - 0.5) * 0.12;
         normal[i * 3 + 2] = 1;
     }
+    // Ad noktaları bilerek sıralanmaz: rastgele eşleşme, girdaplı dağılıp toplanmayı etkileyici kılar
     return { konum, normal };
 }

@@ -436,7 +436,10 @@ main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index:
 .serit--cizgili i { -webkit-text-stroke: 0; }
 
 /* ---------- Hakkımda ---------- */
-.hakkimda { padding: var(--bolum) var(--kenar); }
+.hakkimda { padding: var(--bolum) var(--kenar); overflow: hidden; }
+/* Karlı dağ arka planı (KarliDag.js): içeriğin arkasında, bölümü kaplar */
+.karli-dag { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.hakkimda > :not(.karli-dag) { position: relative; z-index: 1; }
 .hakkimda-buyuk {
     margin-top: 1.8rem;
     font-family: var(--f-genis); font-weight: 500; font-stretch: 112%;
@@ -451,6 +454,34 @@ main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index:
     margin-top: clamp(3rem, 7vw, 5.5rem);
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: clamp(2rem, 6vw, 6rem);
+}
+/* Yazı ve künyenin altında belli belirsiz bir buzlu perde: arkadaki dağı hafifçe bulandırıp zemin
+   rengine çeker. Kenarları her yönde yumuşakça söner; kutu ya da kart gibi okunmaz. */
+.hakkimda-metin, .kunye { position: relative; isolation: isolate; }
+.hakkimda-metin::before, .kunye::before {
+    content: ''; position: absolute; z-index: -1; pointer-events: none;
+    inset: -2.2rem -2.6rem;
+    /* Renk bölümün kendi (kar) zemini: sayfa zemini koyuya dönerken perde kararmaz, onun yerine
+       zeminin açıklığıyla birlikte yavaşça söner (--acik-zemin, renk.js). */
+    background: rgba(185, 190, 197, .58);
+    opacity: var(--acik-zemin, 1);
+    -webkit-backdrop-filter: blur(9px);
+    backdrop-filter: blur(9px);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 2.6rem, #000 calc(100% - 2.6rem), transparent),
+        linear-gradient(to bottom, transparent, #000 2.2rem, #000 calc(100% - 2.2rem), transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent, #000 2.6rem, #000 calc(100% - 2.6rem), transparent),
+        linear-gradient(to bottom, transparent, #000 2.2rem, #000 calc(100% - 2.2rem), transparent);
+    mask-composite: intersect;
+}
+/* Telefonda arkadaki tuval her karede değiştiği için bulanıklık her karede yeniden hesaplanır:
+   orada bulanıklık yerine biraz daha dolgun renk kullanılır (okunurluk aynı, yük yok). */
+@media (pointer: coarse) {
+    .hakkimda-metin::before, .kunye::before {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        background: rgba(185, 190, 197, .68);
+    }
 }
 .hakkimda-metin p { color: var(--soluk); max-width: 52ch; font-size: 1.04rem; }
 .hakkimda-metin p + p { margin-top: 1.1rem; }

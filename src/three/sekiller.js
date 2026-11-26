@@ -46,16 +46,23 @@ function kalkan() {
     s.lineTo(-1.05, 0.98);
     s.bezierCurveTo(-0.82, 1.02, -0.45, 1.08, 0, 1.25);
 
-    // Anahtar deliği: daire ve altında bir yarık
-    const daire = new THREE.Path();
-    daire.absarc(0, 0.28, 0.24, 0, Math.PI * 2, true);
-    const yarik = new THREE.Path();
-    yarik.moveTo(-0.1, 0.0);
-    yarik.lineTo(-0.17, -0.58);
-    yarik.lineTo(0.17, -0.58);
-    yarik.lineTo(0.1, 0.0);
-    yarik.lineTo(-0.1, 0.0);
-    s.holes.push(daire, yarik);
+    // Anahtar deliği: klasik biçim (daire + aşağı doğru hafifçe genişleyen yarık), eski orantılarında.
+    // Daire ve yarık tek parça bir delik (arada köprü kalmaz); yarık eskisinden çok az geniş ki
+    // kenardaki kristaller onu kapatmasın.
+    const r = 0.25;
+    const cy = 0.28;
+    const ust = 0.115; // yarığın daireye birleştiği yerdeki yarı genişlik
+    const alt = 0.19;  // yarığın dibindeki yarı genişlik
+    const dip = -0.6;
+    const aci = Math.asin(ust / r); // birleşme noktasının dikeyden açısı
+    const delik = new THREE.Path();
+    delik.moveTo(-ust, cy - r * Math.cos(aci));
+    // Daire: sol alttan başlayıp üstten dolaşarak sağ alta
+    delik.absarc(0, cy, r, -Math.PI / 2 - aci, -Math.PI / 2 + aci - Math.PI * 2, true);
+    delik.lineTo(alt, dip);
+    delik.lineTo(-alt, dip);
+    delik.lineTo(-ust, cy - r * Math.cos(aci));
+    s.holes.push(delik);
 
     return new THREE.ExtrudeGeometry(s, { depth: 0.42, ...BEVEL });
 }

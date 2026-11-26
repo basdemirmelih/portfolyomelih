@@ -1,18 +1,30 @@
 import React, { useRef } from 'react';
-import { gsap, useGSAP, hareketAzalt } from '../lib/anim';
+import { gsap, ScrollTrigger, useGSAP, hareketAzalt } from '../lib/anim';
+import KarliDag from './KarliDag';
+
+const azaltildi = hareketAzalt();
 
 const About = () => {
     const kok = useRef(null);
 
-    // Büyük cümle kelime kelime maskeden yükselir.
+    // Büyük cümle kelime kelime maskeden yükselir. Animasyon duraklatılmış kurulur ve cümle gerçekten
+    // ekrana girince oynar: kurulum anında üstteki sabitlenen bölüm henüz uzamamış olabildiği için
+    // tetikleyici cümleyi yukarıda sanıp animasyonu sayfa açılır açılmaz oynatıyordu.
     useGSAP(() => {
         if (hareketAzalt()) return;
-        gsap.from('.hakkimda-buyuk .kelime > span', {
+        const ac = gsap.from('.hakkimda-buyuk .kelime > span', {
             yPercent: 110,
             duration: 1.2, // başlık açılışları sitede aynı ritimde
             stagger: 0.03,
             ease: 'power4.out',
-            scrollTrigger: { trigger: '.hakkimda-buyuk', start: 'top 80%' },
+            paused: true,
+        });
+        ScrollTrigger.create({
+            trigger: '.hakkimda-buyuk',
+            start: 'top 80%',
+            onEnter: (self) => {
+                if (self.trigger.getBoundingClientRect().top < window.innerHeight) ac.play();
+            },
         });
     }, { scope: kok });
 
@@ -20,6 +32,8 @@ const About = () => {
 
     return (
         <section className="hakkimda" id="hakkimda" ref={kok} data-renk="kar" aria-labelledby="hakkimda-baslik">
+            {/* Arka plan: karlı dağ katmanları ve rüzgârla savrulan kar */}
+            <KarliDag azalt={azaltildi} />
             <h2 id="hakkimda-baslik" className="bolum-etiket"><span aria-hidden="true">M.B./ </span>Hakkımda</h2>
             <p className="hakkimda-buyuk">
                 {cumle.split(' ').map((k, i) => (

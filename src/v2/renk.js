@@ -64,6 +64,8 @@ let karOgeleri = [];
 const dokulariGuncelle = () => {
     // Karlı zemin dokusu yalnızca açık zeminde görünür: parlaklık arttıkça belirginleşir.
     const g = Math.max(0, Math.min(1, (parlaklik(renk.zemin) - 0.3) / 0.35)).toFixed(2);
+    // Hakkımda'daki buzlu perde de zemin karardıkça yumuşakça söner (v2.css: --acik-zemin)
+    yaz('--acik-zemin', g);
     karOgeleri.forEach((el) => {
         ogeYaz(el, '--kar-goster', g);
         // Koyu bölümlerde kar katmanları tamamen kapatılır: ekran kartı onları hiç birleştirmez
