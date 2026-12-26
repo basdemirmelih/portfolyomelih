@@ -1,66 +1,70 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { hareketAzalt } from '../lib/anim';
 import { desifre } from '../lib/belir';
-import KarliDag from './KarliDag';
+import GecitFilmi from './GecitFilmi';
 
 const azaltildi = hareketAzalt();
 
-// Üç perde, cümledeki üç eylem. Kelimeler bilerek dokuzar harf: aynı boyda, aynı yere doğarlar.
 const PERDELER = [
     {
-        kelime: 'KURUYORUM',
-        cumle: 'Sistemleri kuruyor,',
-        metin: 'Balıkesir Üniversitesi’nde 4. sınıf bilgisayar mühendisliği öğrencisiyim. Yazılımla başladım: masaüstü uygulamaları, mobil uygulamalar ve web arayüzleri geliştirdim, Unity ile oyunlar yaptım.',
-        kunye: [
-            ['Eğitim', 'Balıkesir Üniversitesi, Bilgisayar Mühendisliği (2023–2027)'],
-            ['Yazılım', 'C#, Python, Java, SQL'],
-            ['Mobil ve web', 'Flutter, React, JavaScript, HTML, CSS'],
-        ],
+        baslik: ['Kod', 'yazarım.'],
+        metin: 'Balıkesir Üniversitesi’nde 4. sınıf bilgisayar mühendisliği öğrencisiyim. Masaüstü ve mobil uygulamalar, web arayüzleri ve Unity ile oyunlar geliştirdim.',
     },
     {
-        kelime: 'ÇÖZÜYORUM',
-        cumle: 'nasıl kırıldıklarını anlıyor',
-        metin: 'Bu altyapıyı bugün siber güvenlikle birleştiriyorum. Odağım siber tehdit istihbaratı: tehdit aktörü analizi, OSINT, ağ güvenliği ve zafiyet analizi.',
-        kunye: [
-            ['Güvenlik', 'OSINT, MITRE ATT&CK, Nmap, Wireshark, Metasploit, Kali Linux'],
-            ['Laboratuvar', 'Keşiften yetki yükseltmeye zafiyet analizi'],
-            ['Yarışma', 'Siber Vatan, CTF Türkiye finalisti'],
-        ],
+        baslik: ['Açık', 'ararım.'],
+        metin: 'Laboratuvarda keşiften yetki yükseltmeye zafiyet analizi yapıyorum. Siber Vatan’da CTF Türkiye finalisti oldum.',
     },
     {
-        kelime: 'KORUYORUM',
-        cumle: 've onları daha sağlam hale getirmeye çalışıyorum.',
-        metin: 'CoreSynapseAI’deki stajımda gerçek tehdit verilerini araştırıp analiz ettim ve raporladım. Bir saldırının nasıl işlediğini bilmek, savunmayı doğru yere kurmanın ilk adımı.',
-        kunye: [
-            ['Deneyim', 'CoreSynapseAI, CTI stajyeri (Temmuz–Eylül 2026)'],
-            ['Yöntem', 'OSINT, IOC analizi, MITRE ATT&CK, raporlama'],
-            ['Diller', 'Türkçe (ana dil), İngilizce (A2)'],
-        ],
+        baslik: ['İz', 'sürerim.'],
+        metin: 'Odağım siber tehdit istihbaratı. CoreSynapseAI’deki stajımda gerçek tehdit verilerini araştırdım, analiz ettim ve raporladım.',
     },
 ];
 
-const sinif = (i, aktif) => (i === aktif ? 'perde--aktif' : i < aktif ? 'perde--gecti' : '');
+const KUNYE = [
+    ['Eğitim', 'Balıkesir Üniversitesi, Bilgisayar Mühendisliği', '2023–2027'],
+    ['Deneyim', 'CoreSynapseAI, CTI stajyeri', 'Temmuz–Eylül 2026'],
+    ['Yarışma', 'Siber Vatan, CTF Türkiye finalisti'],
+    ['Diller', 'Türkçe (ana dil), İngilizce (A2)'],
+];
 
-// Bölüm üç ekran boyudur; içindeki sahne ekrana yapışır (CSS sticky). Kaydırdıkça kamera dağa girer,
-// her perdede dev kelime sırtların arkasına batar ve yenisi doğar. Kelimeler dağ tuvalinin altındadır.
-// Geçişler zamanla oynar: kaydırma nerede durursa dursun yarım kalan bir görüntü olmaz.
+// Kaydırma (0..1) -> film karesi. Metin okunurken film neredeyse durur, aralarda halka açılır.
+const YOL = [[0, 0], [0.13, 8], [0.31, 44], [0.45, 52], [0.63, 88], [0.77, 96], [0.9, 117], [1, 117]];
+const kareBul = (p) => {
+    const i = Math.max(1, YOL.findIndex(([x]) => p <= x));
+    const [x0, y0] = YOL[i - 1]; const [x1, y1] = YOL[i];
+    return y0 + ((y1 - y0) * (p - x0)) / (x1 - x0);
+};
+// Hangi metin ekranda: 0,1,2 perdeler, 3 kısa bilgiler, buçuklar aradaki geçiş (yazı yok, yalnızca film)
+const SINIR = [[0.15, 0], [0.27, 0.5], [0.47, 1], [0.59, 1.5], [0.79, 2], [0.865, 2.5], [Infinity, 3]];
+const durumBul = (p) => SINIR.find(([x]) => p < x)[1];
+
+const sinif = (i, durum) => (i === durum ? 'perde--aktif' : i < durum ? 'perde--gecti' : '');
+
+// Hakkımda: iç içe üç halka siyah bıçak. Her halkanın önünde hikâyenin bir parçası okunur; kaydırdıkça
+// halka dönerek açılır ve kamera içinden geçer. Son açıklıkta kısa bilgiler durur.
 const About = () => {
     const kok = useRef(null);
-    const ilerleme = useRef(0);
-    const [aktif, setAktif] = useState(azaltildi ? 0 : -1);
+    const tuval = useRef(null);
+    const kare = useRef(0);
+    const [durum, setDurum] = useState(azaltildi ? 0 : -1);
 
     useEffect(() => {
         if (azaltildi) return undefined;
         let raf = 0;
+        let sonOp = '';
         const olc = () => {
             raf = 0;
             const r = kok.current.getBoundingClientRect();
             const vh = window.innerHeight;
             const p = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - vh)));
-            ilerleme.current = p;
-            // İlk perde, sahne ekranın yarısını geçince açılır
-            const yeni = r.top > vh * 0.5 ? -1 : Math.min(2, Math.floor(p * 3));
-            setAktif((a) => (a === yeni ? a : yeni));
+            kare.current = kareBul(p);
+            // Film, sayfa karardıkça karanlıktan belirir; çıkarken yeniden karanlığa karışır
+            const giris = Math.max(0, Math.min(1, 1.1 - r.top / (vh * 0.62)));
+            const cikis = Math.max(0, Math.min(1, (r.bottom / vh - 0.35) / 0.6));
+            const op = (giris * giris * cikis).toFixed(3);
+            if (op !== sonOp) { sonOp = op; tuval.current.style.opacity = op; }
+            const yeni = r.top > vh * 0.3 ? -1 : durumBul(p);
+            setDurum((d) => (d === yeni ? d : yeni));
         };
         const kaydir = () => { if (!raf) raf = requestAnimationFrame(olc); };
         olc();
@@ -73,45 +77,36 @@ const About = () => {
         };
     }, []);
 
-    const basladi = aktif >= 0;
+    const basladi = durum >= 0;
     useEffect(() => {
         if (basladi) desifre(kok.current.querySelector('.bolum-etiket').lastElementChild);
     }, [basladi]);
 
     return (
-        <section className="hakkimda" id="hakkimda" ref={kok} data-renk="kar" aria-labelledby="hakkimda-baslik">
-            <div className={`hak-sahne ${basladi ? 'hak-sahne--acik' : ''}`}>
-                <div className="hak-dev" aria-hidden="true">
-                    {PERDELER.map((p, i) => (
-                        <span className={`hak-kelime ${sinif(i, aktif)}`} key={p.kelime}>
-                            {[...p.kelime].map((h, j) => <span key={j} style={{ '--s': j }}>{h}</span>)}
-                        </span>
+        <section className="hakkimda" id="hakkimda" ref={kok} data-renk="gece" aria-labelledby="hakkimda-baslik">
+            <div className="hak-sahne" style={{ '--ilk-kare': 'url(/gecit/d/000.webp)' }}>
+                {!azaltildi && <GecitFilmi kare={kare} tuvalRef={tuval} />}
+                <h2 id="hakkimda-baslik" className={`bolum-etiket hak-etiket ${basladi ? 'hak-etiket--acik' : ''}`}>
+                    <span aria-hidden="true">M.B./ </span><span>Hakkımda</span>
+                </h2>
+                {PERDELER.map((p, i) => (
+                    <article className={`hak-perde ${sinif(i, durum)}`} key={p.baslik[0]}>
+                        <h3>
+                            {p.baslik.map((s, j) => (
+                                <span className="hak-satir" key={s}><span style={{ '--s': j }}>{s}</span>{' '}</span>
+                            ))}
+                        </h3>
+                        <p>{p.metin}</p>
+                    </article>
+                ))}
+                <dl className={`hak-kunye ${sinif(3, durum)}`}>
+                    {KUNYE.map(([ad, deger, ek], j) => (
+                        <div key={ad} style={{ '--s': j }}>
+                            <dt>{ad}</dt>
+                            <dd>{deger}{ek && <span> {ek}</span>}</dd>
+                        </div>
                     ))}
-                </div>
-                <KarliDag azalt={azaltildi} ilerleme={ilerleme} />
-                <div className="hak-ic">
-                    <h2 id="hakkimda-baslik" className="bolum-etiket"><span aria-hidden="true">M.B./ </span><span>Hakkımda</span></h2>
-                    <p className="hak-cumle">
-                        {PERDELER.map((p, i) => (
-                            <React.Fragment key={p.cumle}>
-                                <span className={i === aktif ? 'hak-cumle--aktif' : ''}>{p.cumle}</span>{' '}
-                            </React.Fragment>
-                        ))}
-                    </p>
-                    <div className="hak-perdeler">
-                        {PERDELER.map((p, i) => (
-                            <article className={`hak-perde ${sinif(i, aktif)}`} key={p.kelime}>
-                                <h3>{p.kelime}</h3>
-                                <p>{p.metin}</p>
-                                <dl className="kunye">
-                                    {p.kunye.map(([ad, deger], j) => (
-                                        <div key={ad} style={{ '--s': j }}><dt>{ad}</dt><dd>{deger}</dd></div>
-                                    ))}
-                                </dl>
-                            </article>
-                        ))}
-                    </div>
-                </div>
+                </dl>
             </div>
         </section>
     );

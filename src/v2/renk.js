@@ -6,7 +6,6 @@ import { gsap, ScrollTrigger } from '../lib/anim';
 export const PALET = {
     komur: { zemin: '#121316', yazi: '#ECEAE4', soluk: '#8F9095', vurgu: '#9DB4C8', sinyal: '#9DB4C8', pk: '#25272D', pa: '#ECEAE4', isik: '#2C3038' },
     sis: { zemin: '#C3C7CD', yazi: '#15161A', soluk: '#4B4F57', vurgu: '#304B66', sinyal: '#304B66', pk: '#2A2D33', pa: '#FFFFFF', isik: '#E4E7EB' },
-    kar: { zemin: '#B9BEC5', yazi: '#131417', soluk: '#454951', vurgu: '#304B66', sinyal: '#304B66', pk: '#2A2D33', pa: '#FFFFFF', isik: '#D5D9DE' },
     gece: { zemin: '#0F1012', yazi: '#ECEAE4', soluk: '#8F9095', vurgu: '#9DB4C8', sinyal: '#9DB4C8', pk: '#25272D', pa: '#ECEAE4', isik: '#262A31' },
 };
 
@@ -64,8 +63,6 @@ let karOgeleri = [];
 const dokulariGuncelle = () => {
     // Karlı zemin dokusu yalnızca açık zeminde görünür: parlaklık arttıkça belirginleşir.
     const g = Math.max(0, Math.min(1, (parlaklik(renk.zemin) - 0.3) / 0.35)).toFixed(2);
-    // Hakkımda'daki buzlu perde de zemin karardıkça yumuşakça söner (v2.css: --acik-zemin)
-    yaz('--acik-zemin', g);
     karOgeleri.forEach((el) => {
         ogeYaz(el, '--kar-goster', g);
         // Koyu bölümlerde kar katmanları tamamen kapatılır: ekran kartı onları hiç birleştirmez
