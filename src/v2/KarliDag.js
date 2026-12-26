@@ -1,9 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 
-// Karlı dağ arka planı (igloo.inc'in tekniği incelenerek kuruldu):
-// - Dağlar: gerçek bir 3B arazi, ışın yürütmesiyle çizilir: aşınmış gürültü yüzeyi, yandan güneş,
-//   yumuşak gölge, düz yüzlerde kar, mesafe ve vadi sisi. Ağır olduğu için yalnızca boyut değişince,
-//   düşük çözünürlükte bir kez dokuya çizilir; her karede yalnızca o doku basılır.
+// Karlı dağ arka planı (kar ve rüzgâr için igloo.inc'in tekniği incelendi):
+// - Dağlar: erozyon simülasyonuyla üretilmiş, önceden ışıklandırılmış bir sıradağ (araclar/dag-uret.cpp).
+//   Uzak, orta ve yakın olarak üç saydam görseldir. Kaydırdıkça her katman ufuk noktasından kendi
+//   hızında büyür: dağın içine gerçek derinlikle girilir. Tarayıcıda arazi hesabı yapılmaz.
 // - Rüzgâr: igloo'daki gibi tanecik değil, üç farklı yönde akan gürültünün çarpımı. Çarpım çoğu yerde
 //   sıfıra yakın, ara ara yükselir: sırtların üzerinden savrulan ince kar perdeleri böyle oluşur.
 //   Vadilerde ayrıca ağır ağır akan sis.
@@ -26,124 +26,50 @@ float fbm(vec2 p) {
 
 const TAM_EKRAN_VERTEX = /* glsl */ `void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
+// Üç dağ katmanını ve havayı (sis + kar perdeleri) tek geçişte birleştirir. Önden arkaya gidilir:
+// öndeki katmanın tamamen örttüğü yerde arkadakiler hiç okunmaz. Bölümün altına doğru söner.
 const DAG_FRAGMENT = /* glsl */ `
 precision highp float;
-uniform vec2 uBoy; uniform float uOlcek; uniform float uP; uniform float uU;
-float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-// Türevli değer gürültüsü
-vec3 noised(vec2 x) {
-    vec2 p = floor(x); vec2 f = fract(x);
-    vec2 u = f * f * (3.0 - 2.0 * f); vec2 du = 6.0 * f * (1.0 - f);
-    float a = hash(p); float b = hash(p + vec2(1.0, 0.0)); float c = hash(p + vec2(0.0, 1.0)); float d = hash(p + vec2(1.0, 1.0));
-    return vec3(a + (b - a) * u.x + (c - a) * u.y + (a - b - c + d) * u.x * u.y,
-                du * (vec2(b - a, c - a) + (a - b - c + d) * u.yx));
+uniform sampler2D uYakinDoku; uniform sampler2D uOrtaDoku; uniform sampler2D uUzakDoku; uniform sampler2D uHava;
+uniform vec2 uGorsel; uniform vec2 uRes; uniform vec2 uUfuk; uniform float uDpr; uniform float uTepe;
+uniform vec3 uBuyume; uniform vec3 uKayma; uniform vec3 uGuc; // yakın, orta, uzak
+vec4 oku(sampler2D doku, vec2 px, float buyume, float kayma, float guc) {
+    vec2 uv = (px - uUfuk + vec2(kayma, 0.0)) / (uGorsel * buyume) + 0.5; // görselin ortası ufuk noktasıdır
+    vec2 k = step(vec2(0.0), uv) * step(uv, vec2(1.0));
+    return texture2D(doku, uv) * (guc * k.x * k.y);
 }
-const mat2 m2 = mat2(0.8, -0.6, 0.6, 0.8);
-// Türev ağırlıklı fbm: dik yamaçlarda ayrıntı söner, sırtlar ve dereler aşınmış gibi durur
-float arazi(vec2 x, int okt) {
-    vec2 p = x * 0.055; float a = 0.0; float b = 1.0; vec2 d = vec2(0.0);
-    for (int i = 0; i < 11; i++) {
-        if (i >= okt) break;
-        vec3 n = noised(p); d += n.yz;
-        a += b * n.x / (1.0 + dot(d, d));
-        b *= 0.5; p = m2 * p * 2.0;
-    }
-    return a * 11.0;
-}
-vec3 normal(vec2 p, float t) {
-    float e = max(0.003 * t, 0.01);
-    return normalize(vec3(arazi(p - vec2(e, 0.0), 11) - arazi(p + vec2(e, 0.0), 11), 2.0 * e,
-                          arazi(p - vec2(0.0, e), 11) - arazi(p + vec2(0.0, e), 11)));
-}
-float golge(vec3 ro, vec3 rd) {
-    float res = 1.0; float t = 0.3;
-    for (int i = 0; i < 36; i++) {
-        vec3 p = ro + rd * t;
-        float h = p.y - arazi(p.xz, 6);
-        res = min(res, 8.0 * h / t);
-        t += clamp(h, 0.3, 3.0);
-        if (res < 0.0 || t > 40.0) break;
-    }
-    return clamp(res, 0.0, 1.0);
-}
-void main() {
-    vec2 px = gl_FragCoord.xy / uOlcek - uP;
-    float yUst = uBoy.y - px.y;
-    vec2 uv = vec2(px.x - uBoy.x * 0.5, uBoy.y * 0.6 - yUst) / uU;
-    vec3 ro = vec3(2.0, 0.0, -6.0);
-    ro.y = arazi(ro.xz, 7) + 4.5;
-    vec3 ileri = normalize(vec3(0.12, -0.07, 1.0));
-    vec3 sag = normalize(cross(vec3(0.0, 1.0, 0.0), ileri));
-    vec3 yuk = cross(ileri, sag);
-    vec3 rd = normalize(ileri * 1.5 + sag * uv.x + yuk * uv.y);
-    float t = 0.5; float h = 1.0;
-    for (int i = 0; i < 180; i++) {
-        vec3 q = ro + rd * t;
-        h = q.y - arazi(q.xz, 7);
-        if (h < 0.002 * t || t > 160.0) break;
-        t += 0.5 * h;
-    }
-    if (h >= 0.002 * t) { gl_FragColor = vec4(0.0); return; }
-    vec3 p = ro + rd * t;
-    vec3 n = normal(p.xz, t);
-    vec3 gunes = normalize(vec3(-0.8, 0.5, 0.3));
-    float dif = clamp(dot(n, gunes), 0.0, 1.0);
-    float sh = dif > 0.0 ? golge(p + n * 0.05, gunes) : 0.0;
-    float amb = 0.55 + 0.45 * n.y;
-    // Kar düz ve yukarı bakan yüzlere tutunur; kenarı gürültüyle dağınık
-    float kar = smoothstep(0.6, 0.8, n.y + (noised(p.xz * 1.9).x - 0.5) * 0.35);
-    vec3 alb = mix(vec3(0.33, 0.34, 0.37), vec3(0.95, 0.96, 0.97), kar);
-    vec3 renk = alb * (dif * sh * 1.0 + amb * 0.5);
-    // Sis: mesafeyle ve vadilerde (alçakta) artar; rengi bölüm zemininin rengi
-    float sis = 0.27 + 0.73 * (1.0 - exp(-t * 0.028));
-    sis += (1.0 - sis) * clamp(exp(-(p.y - ro.y + 3.0) * 0.6), 0.0, 1.0) * 0.55 * (1.0 - exp(-t * 0.06));
-    sis = clamp(sis, 0.0, 1.0);
-    renk = mix(renk, vec3(0.725, 0.745, 0.773), sis);
-    float a = 0.92 * (1.0 - smoothstep(0.75, 0.97, sis));
-    gl_FragColor = vec4(renk * a, a);
-}
-`;
-
-// Hazır dağ dokusunu ekrana kaydırarak basar; bölümün altına doğru söner
-const DOKU_FRAGMENT = /* glsl */ `
-precision highp float;
-uniform sampler2D uDoku; uniform vec2 uDokuBoy; uniform vec2 uKayma; uniform vec2 uRes;
-uniform float uDpr; uniform float uP;
 void main() {
     vec2 px = gl_FragCoord.xy / uDpr;
-    vec4 c = texture2D(uDoku, (px + uP + uKayma) / uDokuBoy);
-    float yUst = uRes.y - px.y;
-    gl_FragColor = c * (1.0 - smoothstep(uRes.y * 0.84, uRes.y, yUst));
+    if (px.y > uTepe) { gl_FragColor = vec4(0.0); return; } // zirvelerin üstü gökyüzü: hesap yok
+    vec4 c = oku(uYakinDoku, px, uBuyume.x, uKayma.x, uGuc.x);
+    if (c.a < 0.995) c += (1.0 - c.a) * oku(uOrtaDoku, px, uBuyume.y, uKayma.y, uGuc.y);
+    if (c.a < 0.995) c += (1.0 - c.a) * oku(uUzakDoku, px, uBuyume.z, uKayma.z, uGuc.z);
+    c *= smoothstep(0.0, uRes.y * 0.18, px.y);
+    float h = texture2D(uHava, px / uRes).a;
+    gl_FragColor = vec4(0.94, 0.95, 0.97, 1.0) * h + c * (1.0 - h);
 }
 `;
 
-// uMod 0: vadilerde akan sis, 1: sırtlardan savrulan kar perdeleri
+// Vadilerde akan sis ve sırtlardan savrulan kar perdeleri. Yumuşak oldukları için ekranın üçte biri
+// çözünürlükte çizilir (piksel işi dokuzda bir); yalnızca yoğunluk (a) yazılır.
 const HAVA_FRAGMENT = /* glsl */ `
 precision highp float;
-uniform vec2 uRes; uniform float uDpr; uniform float uU; uniform float uT; uniform float uMod;
+uniform vec2 uRes; uniform float uDpr; uniform float uU; uniform float uSisT; uniform float uPerdeT;
 ${GURULTU}
 void main() {
     vec2 px = gl_FragCoord.xy / uDpr;
     float y = 1.0 - px.y / uRes.y;
     vec2 q = vec2(px.x, uRes.y - px.y) / uU;
-    float a;
-    if (uMod < 0.5) {
-        float m = fbm(q * vec2(1.3, 4.2) + vec2(-uT * 0.3, uT * 0.04));
-        float bant = smoothstep(0.5, 0.72, y) * (1.0 - smoothstep(0.82, 1.0, y));
-        a = smoothstep(0.42, 0.78, m) * bant * 0.3;
-    } else {
-        // Üç akışın çarpımı: çoğu yerde boş, ara ara ince uzun perdeler
-        vec2 uv = q * vec2(1.6, 5.5);
-        float w = fbm(uv + vec2(-uT, uT * 0.4));
-        w *= fbm(uv * 1.25 + vec2(-uT * 1.15, 0.75));
-        w *= fbm(uv * 0.5 + vec2(-uT * 0.85, -uT * 0.35));
-        w = smoothstep(0.05, 0.2, w);
-        float bant = smoothstep(0.48, 0.7, y) * (1.0 - smoothstep(0.86, 1.0, y));
-        a = w * bant * 0.34;
-    }
-    a += (hash(gl_FragCoord.xy + fract(uT) * 91.0) - 0.5) * (1.5 / 255.0); // bantlaşmayı kırar
-    a = clamp(a, 0.0, 1.0);
-    gl_FragColor = vec4(vec3(0.94, 0.95, 0.97) * a, a);
+    if (y < 0.48) { gl_FragColor = vec4(0.0); return; }
+    float m = fbm(q * vec2(1.3, 4.2) + vec2(-uSisT * 0.3, uSisT * 0.04));
+    float sis = smoothstep(0.42, 0.78, m) * smoothstep(0.5, 0.72, y) * (1.0 - smoothstep(0.82, 1.0, y)) * 0.3;
+    // Perdeler: üç akışın çarpımı. Çoğu yerde boş, ara ara ince uzun
+    vec2 uv = q * vec2(1.6, 5.5);
+    float w = fbm(uv + vec2(-uPerdeT, uPerdeT * 0.4));
+    w *= fbm(uv * 1.25 + vec2(-uPerdeT * 1.15, 0.75));
+    w *= fbm(uv * 0.5 + vec2(-uPerdeT * 0.85, -uPerdeT * 0.35));
+    float perde = smoothstep(0.05, 0.2, w) * smoothstep(0.48, 0.7, y) * (1.0 - smoothstep(0.86, 1.0, y)) * 0.34;
+    gl_FragColor = vec4(1.0 - (1.0 - sis) * (1.0 - perde));
 }
 `;
 
@@ -190,8 +116,6 @@ void main() {
 }
 `;
 
-const PAY = 60; // dokunun kaydırma payı (px)
-
 // Tekrarlanabilir 1B değer gürültüsü (rüzgâr şiddeti için)
 function gurultu1(tohum) {
     let s = tohum;
@@ -206,7 +130,7 @@ function gurultu1(tohum) {
 }
 
 // Kurulum: three.js yüklendikten sonra çağrılır, temizleme işlevi döndürür
-function kur(THREE, tuval, bolum, azalt) {
+function kur(THREE, tuval, bolum, azalt, yol) {
     let ciz;
     try {
         ciz = new THREE.WebGLRenderer({ canvas: tuval, alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'low-power' });
@@ -215,7 +139,6 @@ function kur(THREE, tuval, bolum, azalt) {
     }
     const mobil = window.matchMedia('(pointer: coarse)').matches;
     const dpr = Math.min(window.devicePixelRatio || 1, mobil ? 1 : 1.5);
-    const DAG_OLCEK = mobil ? 0.5 : 0.8; // dağ dokusunun çözünürlüğü (CSS pikseline oran)
     ciz.setPixelRatio(dpr);
     ciz.setClearColor(0x000000, 0);
     ciz.autoClear = false;
@@ -223,20 +146,7 @@ function kur(THREE, tuval, bolum, azalt) {
     const kamera = new THREE.Camera();
     const duz = new THREE.PlaneGeometry(2, 2);
     const sahne = new THREE.Scene();
-    const dagSahne = new THREE.Scene();
-
-    const dagMalzeme = new THREE.ShaderMaterial({
-        vertexShader: TAM_EKRAN_VERTEX,
-        fragmentShader: DAG_FRAGMENT,
-        uniforms: {
-            uBoy: { value: new THREE.Vector2(1, 1) }, uOlcek: { value: DAG_OLCEK },
-            uP: { value: PAY }, uU: { value: 1 },
-        },
-        blending: THREE.NoBlending,
-        depthTest: false,
-        depthWrite: false,
-    });
-    dagSahne.add(new THREE.Mesh(duz, dagMalzeme));
+    let gorunur = false;
 
     const ortak = { uRes: { value: new THREE.Vector2(1, 1) }, uDpr: { value: dpr }, uU: { value: 1 }, uT: { value: 0 } };
     const katmanMalz = (fragmentShader, ek) => new THREE.ShaderMaterial({
@@ -249,23 +159,48 @@ function kur(THREE, tuval, bolum, azalt) {
         depthWrite: false,
     });
 
-    const doku = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
-    const dokuMalz = katmanMalz(DOKU_FRAGMENT, {
-        uDoku: { value: doku.texture }, uDokuBoy: { value: new THREE.Vector2(1, 1) },
-        uKayma: { value: new THREE.Vector2() }, uP: { value: PAY },
+    // buyume: yolun sonundaki büyütme, kayma: fareyle yana kayma (px)
+    // Ekranda kaplayacağı piksele yakın boydaki görsel seçilir; mipmap gerekmez, okuma ucuzdur
+    const kucuk = mobil || Math.max(window.innerWidth, (window.innerHeight * 16) / 9) * dpr < 1500 ? '-kucuk' : '';
+    const yukleyici = new THREE.TextureLoader();
+    const katmanlar = [
+        { dosya: 2, eksen: 'x', buyume: 1.1, kayma: 34 }, // yakın
+        { dosya: 1, eksen: 'y', buyume: 0.36, kayma: 14 }, // orta
+        { dosya: 0, eksen: 'z', buyume: 0.1, kayma: 5 }, // uzak
+    ].map((k) => {
+        const katman = { ...k, hazir: false };
+        katman.doku = yukleyici.load(`/images/dag-${k.dosya}${kucuk}.webp`, (doku) => {
+            ciz.initTexture(doku); // ekran kartına şimdi yüklenir, kaydırma sırasında değil
+            katman.hazir = true;
+            if (!gorunur) kare(0);
+        });
+        katman.doku.premultiplyAlpha = true;
+        katman.doku.generateMipmaps = false;
+        katman.doku.minFilter = THREE.LinearFilter;
+        return katman;
     });
-    const sisMalz = katmanMalz(HAVA_FRAGMENT, { uMod: { value: 0 } });
-    const perdeMalz = katmanMalz(HAVA_FRAGMENT, { uMod: { value: 1 } });
-    // Çizim sırası: dağlar, vadi sisi, kar perdeleri, kar
-    // Sis ve kar perdeleri yalnızca bölümün alt yarısında görünür: o pasların dörtgeni de yalnızca
-    // orayı kaplar (üst yarının her karede boşuna gölgelendirilmesi önlenir; ekran kartı yükü yarıya iner).
-    const altYari = new THREE.PlaneGeometry(2, 1.1).translate(0, -0.45, 0);
-    [dokuMalz, sisMalz, perdeMalz].forEach((m, i) => {
-        const mesh = new THREE.Mesh(i === 0 ? duz : altYari, m);
-        mesh.renderOrder = i;
-        mesh.frustumCulled = false;
-        sahne.add(mesh);
+    const hava = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+    const HAVA_OLCEK = 1 / 3;
+    const havaSahne = new THREE.Scene();
+    const havaMalz = new THREE.ShaderMaterial({
+        vertexShader: TAM_EKRAN_VERTEX,
+        fragmentShader: HAVA_FRAGMENT,
+        uniforms: { uRes: ortak.uRes, uU: ortak.uU, uDpr: { value: HAVA_OLCEK }, uSisT: { value: 0 }, uPerdeT: { value: 0 } },
+        blending: THREE.NoBlending,
+        depthTest: false,
+        depthWrite: false,
     });
+    const havaMesh = new THREE.Mesh(duz, havaMalz);
+    havaMesh.frustumCulled = false;
+    havaSahne.add(havaMesh);
+    const dagMalz = katmanMalz(DAG_FRAGMENT, {
+        uYakinDoku: { value: katmanlar[0].doku }, uOrtaDoku: { value: katmanlar[1].doku }, uUzakDoku: { value: katmanlar[2].doku },
+        uHava: { value: hava.texture }, uGorsel: { value: new THREE.Vector2(1, 1) }, uUfuk: { value: new THREE.Vector2() }, uTepe: { value: 0 },
+        uBuyume: { value: new THREE.Vector3(1, 1, 1) }, uKayma: { value: new THREE.Vector3() }, uGuc: { value: new THREE.Vector3() },
+    });
+    const dagMesh = new THREE.Mesh(duz, dagMalz);
+    dagMesh.frustumCulled = false;
+    sahne.add(dagMesh);
 
     const ADET = mobil ? 260 : 650;
     const kGeo = new THREE.BufferGeometry();
@@ -299,6 +234,9 @@ function kur(THREE, tuval, bolum, azalt) {
 
     let W = 1;
     let H = 1;
+    let sirtY = 0; // en yüksek zirvenin ekrandaki yeri (üstten px)
+    const ZIRVE = 0.2; // zirvenin görselde ufkun üstündeki payı (dag-1.webp)
+    const kelime = bolum.querySelector('.hak-dev');
     const boyutla = () => {
         W = Math.max(1, bolum.clientWidth);
         H = Math.max(1, bolum.clientHeight);
@@ -306,17 +244,13 @@ function kur(THREE, tuval, bolum, azalt) {
         const U = Math.min(H, Math.max(W, 640));
         ortak.uRes.value.set(W, H);
         ortak.uU.value = U;
-        const dw = W + PAY * 2;
-        const dh = H + PAY * 2;
-        doku.setSize(Math.round(dw * DAG_OLCEK), Math.round(dh * DAG_OLCEK));
-        dagMalzeme.uniforms.uBoy.value.set(W, H);
-        dagMalzeme.uniforms.uU.value = U;
-        ciz.setRenderTarget(doku);
-        ciz.setClearColor(0x000000, 0);
-        ciz.clear();
-        ciz.render(dagSahne, kamera);
-        ciz.setRenderTarget(null);
-        dokuMalz.uniforms.uDokuBoy.value.set(dw, dh);
+        // Görsel ekranı kaplar (16:9). Dik telefonda biraz küçültülür ki zirveler kadraja sığsın.
+        const olcek = Math.max((W * 1.05) / 2400, (H / 1350) * (H > W ? 0.8 : 1));
+        dagMalz.uniforms.uGorsel.value.set(2400 * olcek, 1350 * olcek);
+        // Zirveler dev kelimenin yalnızca alt ucuna değer; harfler her ekranda okunur
+        const punto = kelime ? parseFloat(getComputedStyle(kelime).fontSize) : 0;
+        sirtY = punto && kelime.offsetHeight ? kelime.offsetTop + punto * 0.88 : H * 0.42;
+        hava.setSize(Math.ceil(W * HAVA_OLCEK), Math.ceil(H * HAVA_OLCEK));
     };
 
     // Rüzgâr: gürültüyle esip duran şiddet; fare hareketi kısa bir itiş ekler
@@ -329,6 +263,7 @@ function kur(THREE, tuval, bolum, azalt) {
     let fareX = 0;
     let fareHedef = 0;
     let sonFareX = null;
+    let yolda = yol?.current || 0; // yumuşatılmış kaydırma ilerlemesi (0..1)
     const fareHareket = (e) => {
         fareHedef = e.clientX / window.innerWidth - 0.5;
         if (sonFareX !== null) itis += (e.clientX - sonFareX) * 0.6;
@@ -336,6 +271,7 @@ function kur(THREE, tuval, bolum, azalt) {
         itis = Math.max(-260, Math.min(260, itis));
     };
 
+    let kareNo = 0;
     const kare = (dt) => {
         zaman += dt;
         const g = siddetG(zaman * 0.09);
@@ -349,14 +285,28 @@ function kur(THREE, tuval, bolum, azalt) {
 
         const r = bolum.getBoundingClientRect();
         const ilerleme = Math.max(-1, Math.min(1, (window.innerHeight / 2 - (r.top + r.height / 2)) / (window.innerHeight / 2 + r.height / 2)));
-        dokuMalz.uniforms.uKayma.value.set(fareX * 12, -ilerleme * 26);
+        yolda += ((yol?.current || 0) - yolda) * Math.min(1, dt * 5);
+        const u = dagMalz.uniforms;
+        // Dağ yaklaşırken ufuk alçalır: sırtın tepesi hep aynı yükseklikte, kelimenin alt ucunda kalır.
+        // Bölüm ekrana girerken dağ biraz aşağıdan yükselir.
+        const ortaBuyume = Math.exp(Math.log(1 + katmanlar[1].buyume) * yolda);
+        u.uUfuk.value.set(W / 2, H - sirtY - ZIRVE * u.uGorsel.value.y * ortaBuyume - Math.max(0, r.top) * 0.12);
+        katmanlar.forEach((k) => {
+            u.uKayma.value[k.eksen] = fareX * k.kayma;
+            u.uBuyume.value[k.eksen] = Math.exp(Math.log(1 + k.buyume) * yolda);
+            u.uGuc.value[k.eksen] += ((k.hazir ? 1 : 0) - u.uGuc.value[k.eksen]) * (azalt ? 1 : Math.min(1, dt * 4));
+        });
+        u.uTepe.value = H - sirtY + H * 0.06;
         ortak.uT.value = zaman;
-        sisMalz.uniforms.uT.value = perde * 0.5 + zaman * 0.004;
-        perdeMalz.uniforms.uT.value = perde;
+        havaMalz.uniforms.uSisT.value = perde * 0.5 + zaman * 0.004;
+        havaMalz.uniforms.uPerdeT.value = perde;
         karMalz.uniforms.uRuzgar.value = ruzgar;
         karMalz.uniforms.uDusus.value = dusus;
-        karMalz.uniforms.uKayma.value = ilerleme * 60;
+        karMalz.uniforms.uKayma.value = ilerleme * 60 + yolda * 420;
 
+        // Hava ağır aktığı için iki karede bir yenilenir
+        if (kareNo % 2 === 0) { ciz.setRenderTarget(hava); ciz.render(havaSahne, kamera); }
+        kareNo += 1;
         ciz.setRenderTarget(null);
         ciz.setClearColor(0x000000, 0);
         ciz.clear();
@@ -364,7 +314,6 @@ function kur(THREE, tuval, bolum, azalt) {
     };
 
     let raf = 0;
-    let gorunur = false;
     let son = performance.now();
     const dongu = (simdi) => {
         const dt = Math.min(0.05, (simdi - son) / 1000);
@@ -395,10 +344,10 @@ function kur(THREE, tuval, bolum, azalt) {
         gozcu.disconnect();
         boyutGozcu.disconnect();
         window.removeEventListener('pointermove', fareHareket);
-        doku.dispose();
-        [dagMalzeme, dokuMalz, sisMalz, perdeMalz, karMalz].forEach((m) => m.dispose());
+        katmanlar.forEach((k) => k.doku.dispose());
+        hava.dispose();
+        [dagMalz, havaMalz, karMalz].forEach((m) => m.dispose());
         duz.dispose();
-        altYari.dispose();
         kGeo.dispose();
         ciz.dispose();
     };
@@ -406,7 +355,7 @@ function kur(THREE, tuval, bolum, azalt) {
 
 // three.js ana pakete girmesin diye bölüm ekrana yaklaşınca yüklenir (parçacık sahnesiyle aynı parça);
 // böylece sayfanın ilk açılışı ve giriş ekranı bundan hiç etkilenmez.
-const KarliDag = ({ azalt }) => {
+const KarliDag = ({ azalt, ilerleme }) => {
     const tuvalRef = useRef(null);
 
     useEffect(() => {
@@ -419,7 +368,7 @@ const KarliDag = ({ azalt }) => {
             if (!g.isIntersecting) return;
             yaklasti.disconnect();
             import('three').then((THREE) => {
-                if (!bitti) temizle = kur(THREE, tuval, bolum, azalt);
+                if (!bitti) temizle = kur(THREE, tuval, bolum, azalt, ilerleme);
             }).catch(() => {});
         }, { rootMargin: '120% 0px' });
         yaklasti.observe(bolum);
@@ -428,7 +377,7 @@ const KarliDag = ({ azalt }) => {
             yaklasti.disconnect();
             if (temizle) temizle();
         };
-    }, [azalt]);
+    }, [azalt, ilerleme]);
 
     return <canvas className="karli-dag" ref={tuvalRef} aria-hidden="true" />;
 };

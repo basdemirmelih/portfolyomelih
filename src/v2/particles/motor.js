@@ -172,7 +172,9 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
     sahne.add(parlama);
     // GPU simülasyonu (imlecin kopardığı parçacıklar). Desteklenmezse parçacıklar sadece durgun kalır.
     let sim = null;
-    if (!hareketAzalt) {
+    // Dokunmatikte kurulmaz: parmakla kaydırırken taneler dağılmaz, ekran kartı da boşa çalışmaz.
+    const dokunmatik = window.matchMedia('(pointer: coarse)').matches;
+    if (!hareketAzalt && !dokunmatik) {
         try { sim = simKur(renderer, { geo, u, adet: ADET, mobil }); } catch (e) { sim = null; }
     }
     if (sim) { u.uSimVar.value = 1; parlama.visible = true; }
@@ -247,15 +249,12 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
     // Fare dünya koordinatına çevrilir; sayfadan çıkınca etki söner.
     const fare = { x: 999, y: 999, icinde: 0 };
     const fareHareket = (e) => {
+        if (e.pointerType === 'touch') return;
         fare.x = e.clientX / W;
         fare.y = 1 - e.clientY / H;
         fare.icinde = 1;
     };
     const fareCik = () => { fare.icinde = 0; };
-    // Dokunmatikte parmak kalkınca etki söner
-    const dokunusBitti = (e) => { if (e.pointerType !== 'mouse') fareCik(); };
-    window.addEventListener('pointerup', dokunusBitti, { passive: true });
-    window.addEventListener('pointercancel', dokunusBitti, { passive: true });
     // İmlecin simülasyona etkisi yumuşakça açılıp kapanır
     const imlec = { ilk: true, guc: 0 };
     let firtina = 0;
@@ -299,6 +298,8 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
         if (k.sahne >= 1 && k.sonrasi > H * 0.6) {
             if (gorunurlukSon !== 0) { kap.style.opacity = '0'; gorunurlukSon = 0; }
             if (!mobil) k.isimOpaklik(0);
+            Object.assign(gecis, { a: SON, b: SON, p: 1, hedef: SON });
+            oncekiT = t;
             return;
         }
         const wpp = gorunur.h / H; // bir pikselin dünya birimi
@@ -319,9 +320,7 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
         u.uSacilma.value = 0.35;
         u.uSoluk.value = 0;
         let isimOpaklik = 1;
-        // Sabit sahnenin dışında geçiş durumu, bulunulan uca göre sabitlenir
         if (k.sahne <= 0) Object.assign(gecis, { a: 0, b: 0, p: 1, hedef: 0 });
-        else if (k.sahne >= 1) Object.assign(gecis, { a: SON, b: SON, p: 1, hedef: SON });
 
         // Ad ↔ kalkan geçişi. Kaydırma kilidi bir durağa giderken (k.hedef: -1 = ad, 0.. = semboller)
         // geçiş kendi süresinde sabit hızla baştan sona oynar; yarıda kalmaz. Kilit yokken (menüyle
@@ -381,7 +380,7 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
                 u.uSoluk.value = sinirla((yaziGorunur - 0.3) / 0.7);
                 opaklik = yaziGorunur >= 1 ? 0 : 1;
             }
-        } else if (k.sahne < 1) {
+        } else {
             // B) Sabit sahne: kaydırma yalnızca hangi şeklin hedef olduğunu belirler. Hedef değişince
             // geçiş kaydırmayı beklemeden kendi süresinde baştan sona oynar; sonunda şekil tam oluşur.
             // Kaydırma kilidi bir durağa giderken hedef hemen bellidir: geçiş kayma ile aynı anda başlar
@@ -400,12 +399,10 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
             }
             // Sonraki şekil henüz hazır değilse mevcut şekil sabit kalır, hazır olunca geçiş başlar
             else if (ciftYukle(gecis.a, gecis.a)) ilerleme = 0;
-            isimOpaklik = 0;
-        } else {
-            // C) Sahne bitti: şekil sayfayla yukarı kayar ve söner.
-            if (!ciftYukle(SON - 1, SON)) ciftYukle(0, 0);
-            ilerleme = 1;
+            // Sahne bitince şekil sayfayla yukarı kayar ve söner. Son şekle (oyun kolu) geçiş o anda sürüyorsa
+            // kesilmez, diğerleri gibi kendi süresinde tamamlanır.
             const fazla = k.sonrasi;
+            u.uFromOff.value.y += fazla * wpp;
             u.uToOff.value.y += fazla * wpp;
             opaklik = 1 - sinirla(fazla / (H * 0.55));
             isimOpaklik = 0;
@@ -474,8 +471,6 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
             window.removeEventListener('resize', yenidenBoyutla);
             window.removeEventListener('scroll', kaydirildi);
             window.removeEventListener('pointermove', fareHareket);
-            window.removeEventListener('pointerup', dokunusBitti);
-            window.removeEventListener('pointercancel', dokunusBitti);
             document.documentElement.removeEventListener('pointerleave', fareCik);
             window.removeEventListener('blur', fareCik);
             geo.dispose();

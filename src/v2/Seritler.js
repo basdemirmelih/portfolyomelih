@@ -23,6 +23,7 @@ const Seritler = () => {
 
     useGSAP(() => {
         if (hareketAzalt()) return;
+        const satirlar = gsap.utils.toArray('.serit');
         const [ust, alt] = gsap.utils.toArray('.serit-ic');
         const a1 = gsap.fromTo(ust, { xPercent: 0 }, { xPercent: -50, duration: 40, ease: 'none', repeat: -1 });
         const a2 = gsap.fromTo(alt, { xPercent: -50 }, { xPercent: 0, duration: 46, ease: 'none', repeat: -1 });
@@ -32,6 +33,7 @@ const Seritler = () => {
         let hedef = 1;
         let simdiki = 1;
         let gorunur = false;
+        let sonEgim = 0;
         const st = ScrollTrigger.create({
             trigger: kok.current,
             start: 'top bottom',
@@ -50,6 +52,12 @@ const Seritler = () => {
             simdiki += (hedef - simdiki) * 0.12;
             a1.timeScale(simdiki);
             a2.timeScale(simdiki);
+            // Hız arttıkça yazı akış yönüne yatar, yavaşlayınca doğrulur
+            const egim = Math.round((simdiki - yon) * -14) / 10;
+            if (egim !== sonEgim) {
+                sonEgim = egim;
+                satirlar.forEach((el, i) => { el.style.transform = egim ? `skewX(${i ? -egim : egim}deg)` : ''; });
+            }
         };
         gsap.ticker.add(tik);
         return () => { st.kill(); gsap.ticker.remove(tik); };

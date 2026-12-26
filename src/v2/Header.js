@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { git } from '../lib/anim';
 import { baglantilar } from '../data';
 
@@ -21,6 +21,7 @@ const Header = () => {
     const [acik, setAcik] = useState(false);
     const [yuzer, setYuzer] = useState(false);
     const [aktif, setAktif] = useState('basa');
+    const liste = useRef(null);
 
     useEffect(() => {
         const kaydir = () => setYuzer(window.scrollY > 80);
@@ -42,6 +43,22 @@ const Header = () => {
         };
     }, []);
 
+    // Tek çizgi, etkin bağlantının altına kayar (her bağlantının kendi çizgisi açılıp kapanmaz).
+    useEffect(() => {
+        const ul = liste.current;
+        const yerles = () => {
+            const a = ul.querySelector('a[aria-current]');
+            if (!a) return;
+            ul.style.setProperty('--isaret-x', `${a.parentElement.offsetLeft}px`);
+            ul.style.setProperty('--isaret-g', a.offsetWidth);
+        };
+        yerles();
+        if (typeof ResizeObserver === 'undefined') return undefined;
+        const ro = new ResizeObserver(yerles); // yazı tipi yüklenince ve kapsül daralıp genişlerken
+        ro.observe(ul);
+        return () => ro.disconnect();
+    }, [aktif]);
+
     const tikla = (e, hedef) => {
         e.preventDefault();
         setAcik(false);
@@ -60,9 +77,9 @@ const Header = () => {
             </a>
 
             <nav id="ana-menu" className="ust-menu" aria-label="Ana menü">
-                <ul>
-                    {linkler.map((l) => (
-                        <li key={l.id}>
+                <ul ref={liste}>
+                    {linkler.map((l, i) => (
+                        <li key={l.id} style={{ '--s': i }}>
                             <a
                                 href={`#${l.id}`}
                                 aria-current={aktif === l.id ? 'true' : undefined}

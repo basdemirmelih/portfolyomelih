@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { kisi, baglantilar } from '../data';
-import { gsap, useGSAP, hareketAzalt, git } from '../lib/anim';
+import { gsap, hareketAzalt, git } from '../lib/anim';
+import { useBelir } from '../lib/belir';
 import Izgara from './Izgara';
 
 const saatMetni = () => new Date().toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' });
@@ -36,16 +37,52 @@ const Contact = () => {
         return () => window.removeEventListener('resize', ayarla);
     }, []);
 
-    useGSAP(() => {
-        if (hareketAzalt()) return;
-        gsap.from('.iletisim-dev .harf', {
-            yPercent: 105,
-            duration: 1.2, // başlık açılışları sitede aynı ritimde
-            stagger: 0.04,
-            ease: 'power4.out',
-            scrollTrigger: { trigger: '.iletisim-dev', start: 'top 85%' },
+    // Harfler maskeden yükselir, sütunlar satır satır gelir (v2.css, "Beliriş").
+    useBelir(kok);
+
+    // Başlık imlece tepki verir: yakındaki harfler taban çizgisinden yukarı uzar, uzaklaşınca yayla iner.
+    // Harfler durulunca hesap da durur; dokunmatikte hiç kurulmaz.
+    useEffect(() => {
+        if (hareketAzalt() || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined;
+        const baslik = kok.current.querySelector('.iletisim-dev');
+        const harfler = [...baslik.querySelectorAll('.harf')].map((el) => ({ el, x: 0, boy: 1, hiz: 0, hedef: 1 }));
+        let calisiyor = false;
+        const tik = (_t, dtMs) => {
+            const dt = Math.min(dtMs / 1000, 1 / 40);
+            let hareketli = false;
+            harfler.forEach((h) => {
+                h.hiz += (170 * (h.hedef - h.boy) - 15 * h.hiz) * dt;
+                h.boy += h.hiz * dt;
+                if (Math.abs(h.hedef - h.boy) + Math.abs(h.hiz) * 0.1 > 0.0015) hareketli = true;
+                else { h.boy = h.hedef; h.hiz = 0; }
+                h.el.style.transform = h.boy === 1 ? '' : `scaleY(${h.boy.toFixed(4)})`;
+            });
+            if (!hareketli) { gsap.ticker.remove(tik); calisiyor = false; }
+        };
+        const uyan = () => { if (!calisiyor) { calisiyor = true; gsap.ticker.add(tik); } };
+        const gir = () => harfler.forEach((h) => {
+            const r = h.el.getBoundingClientRect();
+            h.x = r.left + r.width / 2;
         });
-    }, { scope: kok });
+        const hareket = (e) => {
+            const yaricap = window.innerWidth * 0.13;
+            harfler.forEach((h) => {
+                const u = Math.min(1, Math.abs(e.clientX - h.x) / yaricap);
+                h.hedef = 1 + 0.3 * (0.5 + 0.5 * Math.cos(Math.PI * u));
+            });
+            uyan();
+        };
+        const cik = () => { harfler.forEach((h) => { h.hedef = 1; }); uyan(); };
+        baslik.addEventListener('pointerenter', gir);
+        baslik.addEventListener('pointermove', hareket, { passive: true });
+        baslik.addEventListener('pointerleave', cik);
+        return () => {
+            gsap.ticker.remove(tik);
+            baslik.removeEventListener('pointerenter', gir);
+            baslik.removeEventListener('pointermove', hareket);
+            baslik.removeEventListener('pointerleave', cik);
+        };
+    }, []);
 
     const kopyala = async () => {
         try {
@@ -112,10 +149,10 @@ const Contact = () => {
     return (
         <footer className="iletisim" id="iletisim" ref={kok} data-renk="gece" aria-labelledby="iletisim-baslik">
             <Izgara />
-            <h2 id="iletisim-baslik" className="iletisim-dev" aria-label="Bana ulaşabilirsin">
+            <h2 id="iletisim-baslik" className="iletisim-dev" data-belir aria-label="Bana ulaşabilirsin">
                 <span className="iletisim-dev-ic" aria-hidden="true">
                     {'BANA ULAŞABİLİRSİN'.split('').map((h, i) => (
-                        <span className="harf-kap" key={i}>
+                        <span className="harf-kap" key={i} style={{ '--s': i }}>
                             {h === 'İ'
                                 ? <span className="harf harf--i">I</span>
                                 : <span className="harf">{h === ' ' ? ' ' : h}</span>}
@@ -124,8 +161,8 @@ const Contact = () => {
                 </span>
             </h2>
 
-            <div className="iletisim-izgara">
-                <div className="iletisim-sol">
+            <div className="iletisim-izgara" data-belir>
+                <div className="iletisim-sol sirali">
                     <p className="durum"><span className="durum-nokta" aria-hidden="true" />İş, staj ve proje tekliflerine açığım</p>
                     <p className="iletisim-giris">
                         Tehdit istihbaratı, güvenlik ya da yazılım odaklı bir iş için; ya da sadece tanışmak için yaz.
@@ -146,7 +183,7 @@ const Contact = () => {
                     </dl>
                 </div>
 
-                <ul className="kanallar">
+                <ul className="kanallar sirali">
                     {kanallar.map((k) => (
                         <li key={k.ad}>
                             <a className="kanal" href={k.href} {...(k.dis ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
@@ -160,7 +197,7 @@ const Contact = () => {
                     ))}
                 </ul>
 
-                <form className="form" onSubmit={gonder}>
+                <form className="form sirali" onSubmit={gonder}>
                     <p className="form-baslik">Mesaj bırak</p>
                     <label>
                         <span>Adın</span>

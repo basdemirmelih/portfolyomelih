@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollTrigger, hareketAzalt, kaydirici } from '../lib/anim';
+import { ScrollTrigger, hareketAzalt, kaydirici, git } from '../lib/anim';
+import { desifre } from '../lib/belir';
 import { renk } from './renk';
 
 // Sıra motor.js'teki SEKILLER ile aynıdır: kalkan, nişangâh, </>, oyun kolu.
@@ -40,7 +41,7 @@ const ParticleStage = ({ fontlarHazir }) => {
     const tuval = useRef(null);
     const motor = useRef(null);
     const [aktif, setAktif] = useState(0);
-    const ilerleme = useRef(null);
+    const tetikRef = useRef(null); // alan sırası -> sayfadaki kaydırma konumu
     const azalt = hareketAzalt();
 
     useEffect(() => {
@@ -49,22 +50,27 @@ const ParticleStage = ({ fontlarHazir }) => {
         // telefon moduna (az parçacık) düşmesin.
         const mobil = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 700;
 
+        // Telefonda son sembol, sabit sahnenin bitiminden önce gelir: oyun koluna da diğerleri kadar yer kalır.
+        const sonDurak = mobil ? 0.84 : 1;
+        const sahneYolu = (p) => Math.min(1, p / sonDurak);
+
         let kilitHedef = null; // kaydırma kilidinin gittiği durak (kayma sürerken); aşağıda kullanılır
         const tetik = azalt ? null : ScrollTrigger.create({
             trigger: bolum.current,
             start: 'top top',
-            // Telefonda dört alan arasında daha az kaydırma (ekranın 3 katı); masaüstünde 3,6 katı
-            end: () => `+=${window.innerHeight * (mobil ? 3 : 3.6)}`,
+            // Telefonda dört alan arasında daha az kaydırma (ekranın 3,4 katı); masaüstünde 3,6 katı
+            end: () => `+=${window.innerHeight * (mobil ? 3.4 : 3.6)}`,
             pin: true,
             anticipatePin: 1,
             invalidateOnRefresh: true,
             onUpdate: (self) => {
-                if (ilerleme.current) ilerleme.current.style.transform = `scaleX(${self.progress.toFixed(4)})`;
                 // Kilit bir sonraki durağa giderken başlık hedefe göre seçilir (kaymanın ortasını beklemez)
-                const yeni = kilitHedef !== null && kilitHedef >= 0 ? kilitHedef : aktifAlan(self.progress);
+                const yeni = kilitHedef !== null && kilitHedef >= 0 ? kilitHedef : aktifAlan(sahneYolu(self.progress));
                 setAktif((a) => (a === yeni ? a : yeni));
             },
         });
+
+        tetikRef.current = tetik && ((i) => tetik.start + (tetik.end - tetik.start) * sonDurak * (i / SON) + (i === 0 ? 1 : 0));
 
         // Kaydırma kilidi (fareli bilgisayarlar): sayfanın başından sahnenin sonuna kadar her kaydırma
         // hareketi sayfayı bir sonraki (ya da önceki) durağa oturtur. Duraklar: -1 = sayfa başı (ad),
@@ -141,7 +147,7 @@ const ParticleStage = ({ fontlarHazir }) => {
 
         const kaydirma = () => {
             const y = window.scrollY;
-            const sahne = tetik ? tetik.progress : 0;
+            const sahne = tetik ? sahneYolu(tetik.progress) : 0;
             const sonrasi = tetik ? Math.max(0, y - tetik.end) : 0;
             return {
                 scrollY: y,
@@ -179,10 +185,21 @@ const ParticleStage = ({ fontlarHazir }) => {
             motor.current?.yokEt();
             motor.current = null;
             ScrollTrigger.removeEventListener('refresh', girisOlc);
+            tetikRef.current = null;
             tetik?.kill(true); // sabitlemeyi geri al: bölüm DOM'daki yerine döner
             isimSatirlari.forEach((el) => { el.style.opacity = ''; el.style.filter = ''; });
         };
     }, [fontlarHazir, azalt]);
+
+    // Alan değişince kodu şifresi çözülür gibi yazılır
+    useEffect(() => {
+        desifre(bolum.current.querySelectorAll('.sahne-kod')[aktif]);
+    }, [aktif]);
+
+    // İlerleme çizgisindeki dört parça, ilgili alana götürür
+    const alanaGit = (i) => {
+        if (tetikRef.current) git(tetikRef.current(i));
+    };
 
     return (
         <>
@@ -201,18 +218,36 @@ const ParticleStage = ({ fontlarHazir }) => {
                             {ALANLAR.map((a, i) => (
                                 <article
                                     key={a.ad}
-                                    className={`sahne-alan ${i === aktif || azalt ? 'sahne-alan--aktif' : ''}`}
+                                    className={`sahne-alan ${i === aktif || azalt ? 'sahne-alan--aktif' : ''} ${i < aktif ? 'sahne-alan--gecti' : ''}`}
                                     aria-hidden={!azalt && i !== aktif}
                                 >
-                                    <p className="sahne-kod">[{a.kod}]</p>
-                                    <h3>{a.ad}</h3>
+                                    <p className="sahne-kod">{`[${a.kod}]`}</p>
+                                    <h3>
+                                        {a.ad.split(' ').map((k, j) => (
+                                            <React.Fragment key={k}>
+                                                {j > 0 && ' '}
+                                                <span className="sahne-kelime"><span style={{ '--s': j }}>{k}</span></span>
+                                            </React.Fragment>
+                                        ))}
+                                    </h3>
                                     <p>{a.metin}</p>
                                     <ul>{a.etiketler.map((e) => <li key={e}>{e}</li>)}</ul>
                                 </article>
                             ))}
                         </div>
-                        <div className="sahne-ilerleme" aria-hidden="true">
-                            <span ref={ilerleme} style={{ transform: 'scaleX(0)' }} />
+                        <div className="sahne-ilerleme">
+                            {ALANLAR.map((a, i) => (
+                                <button
+                                    key={a.kod}
+                                    type="button"
+                                    className={i <= aktif ? 'dolu' : ''}
+                                    aria-label={`${a.ad} alanına git`}
+                                    aria-current={i === aktif ? 'step' : undefined}
+                                    onClick={() => alanaGit(i)}
+                                >
+                                    <span />
+                                </button>
+                            ))}
                         </div>
                     </div>
                     <p className="sahne-ipucu" aria-hidden="true">Fareyi parçacıkların üzerinde gezdir</p>

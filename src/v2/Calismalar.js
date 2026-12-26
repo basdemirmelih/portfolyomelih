@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollTrigger, gsap, hareketAzalt, kaydirici } from '../lib/anim';
+import { useBelir } from '../lib/belir';
 import Izgara from './Izgara';
 
 // İlk üçü çalışma (açık renkli geçiş kartı), son üçü başarı (koyu kart).
@@ -99,6 +100,7 @@ const Calismalar = () => {
     const durum = useRef(KARTLAR.map(() => ({ aci: 0, w: 0, hedefAci: 0, y: -900, vy: 0, indi: false })));
     const [cevrik, setCevrik] = useState(() => KARTLAR.map(() => false));
     const azalt = hareketAzalt();
+    useBelir(kok);
 
     useEffect(() => {
         const d0 = durum.current;
@@ -213,7 +215,7 @@ const Calismalar = () => {
 
     const sira = (bas, son) => (
         <div className="askilar-sira">
-            <span className="ray" aria-hidden="true" />
+            <span className="ray" aria-hidden="true" data-belir />
             <ul>
                 {KARTLAR.slice(bas, son).map((k, j) => {
                     const i = bas + j;
@@ -233,11 +235,11 @@ const Calismalar = () => {
         <section className="calismalar" id="calismalar" ref={kok} data-renk="gece" aria-labelledby="calismalar-baslik">
             <Izgara />
             <div className="calismalar-ust">
-                <h2 id="calismalar-baslik" className="genis-baslik">
-                    <span>Çalışmalar</span>
-                    <span className="genis-baslik-ince">ve başarılar</span>
+                <h2 id="calismalar-baslik" className="genis-baslik" data-belir>
+                    <span className="baslik-satir"><span>Çalışmalar</span></span>
+                    <span className="baslik-satir genis-baslik-ince"><span>ve başarılar</span></span>
                 </h2>
-                <p className="calismalar-giris">
+                <p className="calismalar-giris belir" data-belir>
                     Staj, laboratuvar ve yarışmalardan kanıtlar. Ayrıntısını görmek için bir kartın üzerine gel ya da dokun.
                 </p>
             </div>

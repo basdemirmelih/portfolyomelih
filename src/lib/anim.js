@@ -16,10 +16,33 @@ export const hareketAzalt = () =>
     window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// Menüyle varılan yerde sayfa sabit kalsın. Lenis'in kilidi yol bitince açılıyor; o sırada hâlâ gelen
+// tekerlek/trackpad ataleti sayfayı hedeften uzağa itiyordu ("yarım kalıyor"). Yol boyunca ve ardından
+// atalet bitene kadar tekerlek olayları yutulur. Atalet hep küçülür: olaylar kesilince ya da yeniden
+// güçlenince ziyaretçi bilerek kaydırıyor demektir ve kaydırma hemen geri verilir.
+let varis = 0; // 0: kapalı, Infinity: yolda, sayı: varış anı
+let sonTeker = 0;
+let sonGuc = 0;
+if (typeof window !== 'undefined') {
+    window.addEventListener('wheel', (e) => {
+        if (!varis) return;
+        const t = performance.now();
+        const guc = Math.abs(e.deltaY);
+        const yeniHareket = t - sonTeker > 180 || guc > sonGuc * 1.4 + 4;
+        sonTeker = t;
+        sonGuc = guc;
+        const gecen = t - varis; // yoldayken eksi sonsuz
+        if ((gecen > 350 && yeniHareket) || gecen > 2500) { varis = 0; return; }
+        e.preventDefault();
+        e.stopImmediatePropagation();
+    }, { passive: false, capture: true });
+}
+
 export function git(hedef) {
     const el = typeof hedef === 'string' ? document.querySelector(hedef) : hedef;
     if (kaydirici.lenis) {
         kaydirici.programli = true;
+        varis = Infinity;
         // lock: yolda gelen tekerlek/dokunmatik yüzey hareketi (ör. önceki kaydırmanın ataleti) menü
         // kaydırmasını yarıda kesmesin. force: sembol sahnesinin kaydırma kilidi sürerken de çalışsın.
         clearTimeout(kaydirici.bayrakZaman);
@@ -27,10 +50,13 @@ export function git(hedef) {
             duration: 1.4,
             lock: true,
             force: true,
-            onComplete: () => { kaydirici.programli = false; },
+            onComplete: () => { kaydirici.programli = false; varis = performance.now(); },
         });
         // Bir aksilik olursa bayrak takılı kalmasın (süreden belirgin uzun: yol bitmeden düşmesin)
-        kaydirici.bayrakZaman = setTimeout(() => { kaydirici.programli = false; }, 2400);
+        kaydirici.bayrakZaman = setTimeout(() => {
+            kaydirici.programli = false;
+            if (varis === Infinity) varis = 0;
+        }, 2400);
     }
     else if (el) el.scrollIntoView({ behavior: hareketAzalt() ? 'auto' : 'smooth' });
     else window.scrollTo(0, 0);
