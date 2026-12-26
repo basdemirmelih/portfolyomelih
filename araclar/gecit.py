@@ -7,8 +7,9 @@ import numpy as np
 from mathutils import Vector
 
 KLASOR, W, H, ORNEK = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
-BEKLE, AC, SON_AC = 8, 36, 22
-KARE = 3 * BEKLE + 2 * AC + SON_AC
+BEKLE, AC, SON_AC, CIKIS = 8, 36, 22, 24
+KARE = 3 * BEKLE + 2 * AC + SON_AC + CIKIS
+SAYDAM = 96  # bu kareden sonra açıklığın içi saydamdır: arkasından sayfanın devamı görünür
 ILK, SON, ADIM = (int(x) for x in (sys.argv[5:8] + [0, KARE - 1, 1][len(sys.argv[5:8]):]))
 DIKEY = H > W
 ARALIK = 6.5   # halkalar arası derinlik
@@ -93,12 +94,16 @@ def durum(f):
         n = AC if k < 2 else SON_AC
         if f < n: return k, 1., (f + 1) / n
         f -= n
+    return 2, 1., 1. + (f + 1) / CIKIS  # çıkış: son halka tamamen açılır, kamera içinden geçer
 
 os.makedirs(KLASOR, exist_ok=True)
 for f in range(ILK, SON + 1, ADIM):
     yol = os.path.abspath(f'{KLASOR}/{f:03d}.png')
     if os.path.exists(yol): continue
     k, b, a = durum(f)
+    x = max(0., a - 1); a = min(1., a); cx = .64 * x ** 1.6
+    sc.render.film_transparent = f >= SAYDAM
+    sc.render.image_settings.color_mode = 'RGBA' if f >= SAYDAM else 'RGB'
     son = k == 2
     for (h, i, yon, me) in halkalar:
         if h < k: ac = 1.
@@ -107,10 +112,11 @@ for f in range(ILK, SON + 1, ADIM):
         # Beklerken bile bıçaklar çok yavaş döner; açılırken hızlanır
         bek = b if h == k else (1. if h < k else 0.)
         ri = .36 + .08 * bek + (4.3 if not (son and h == 2) else (1.12 if not DIKEY else 1.8)) * ac
-        aci = 2 * math.pi * i / BICAK + h * .9 + .10 * bek + 1.15 * ac
+        if h == 2: ri += 3.6 * cx
+        aci = 2 * math.pi * i / BICAK + h * .9 + .10 * bek + 1.15 * ac + (.8 * cx if h == 2 else 0)
         me.vertices.foreach_set('co', nokta(aci, ri, -h * ARALIK, yon).astype(np.float32).ravel()); me.update()
     ileri = 6.1 if not son else .8
-    uzak = 5.9 - .3 * b - ileri * yumusak(a)
+    uzak = 5.9 - .3 * b - ileri * yumusak(a) - 4.2 * cx
     sap = 1 - yumusak(a) if son else 1.
     kam.location = (.25 * sap * math.sin(k * 2 + a * 3), -.2 * sap * math.cos(k * 2 + a * 3), -k * ARALIK + uzak)
     kam.rotation_euler = (.02 * math.sin(a * math.pi), 0, .10 * math.sin(a * math.pi) * (1 if k % 2 else -1))

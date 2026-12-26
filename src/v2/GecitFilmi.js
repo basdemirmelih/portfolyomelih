@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 
 // Önceden üretilmiş film (araclar/gecit.py), kaydırmaya bağlı oynar. Ekran kartında sahne hesabı yoktur;
 // her karede yalnızca bir görsel çizilir, bu yüzden telefonda da hafiftir.
-export const KARE = 118;
+const KARE = 142;
 const KLASOR = { yatay: '/gecit/d', dikey: '/gecit/m' };
 const ORAN = { yatay: 1440 / 810, dikey: 576 / 1024 };
 // Son karedeki açıklığın merkezi ve yarıçapı (görselin genişliğine/yüksekliğine oranla)
@@ -21,7 +21,7 @@ const inisSirasi = () => {
 };
 
 function kur(tuval, bolum, kare) {
-    const ctx = tuval.getContext('2d', { alpha: false });
+    const ctx = tuval.getContext('2d');
     if (!ctx) return undefined;
     const iptal = new AbortController();
     const fare = window.matchMedia('(pointer: fine)').matches;
@@ -107,6 +107,7 @@ function kur(tuval, bolum, kare) {
         const gh = H * olcek * pay; const gw = gh * ORAN[tur];
         const x = (W - gw) / 2 - fx * gw * 0.012; const y = (H - gh) / 2 - fy * gh * 0.012;
         ctx.globalAlpha = 1;
+        ctx.clearRect(0, 0, W, H); // son karelerde açıklığın içi saydam
         ctx.drawImage(acik.get(a), x, y, gw, gh);
         if (tam && k > 0.02) { ctx.globalAlpha = k; ctx.drawImage(acik.get(ust), x, y, gw, gh); }
     };

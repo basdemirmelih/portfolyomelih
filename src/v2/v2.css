@@ -436,10 +436,12 @@ main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index:
 .serit--cizgili i { -webkit-text-stroke: 0; }
 
 /* ---------- Hakkımda: geçit (About.js, GecitFilmi.js) ----------
-   Bölüm beş ekrana yakın, içindeki sahne ekrana yapışık. Altta film, üstünde az ve büyük yazı. */
+   Bölüm altı ekran, içindeki sahne ekrana yapışık. Altta film, üstünde az ve büyük yazı. */
 .hakkimda {
     --yazi: #ECEAE4; --soluk: #A3A4A9; color: var(--yazi);
-    height: 480vh; height: 480svh; overflow: clip;
+    height: 600vh; height: 600svh; overflow: clip;
+    /* Son ekranda Çalışmalar bu sahnenin altından geçer ve açıklığın içinden görünür */
+    position: relative; z-index: 2; pointer-events: none; margin-bottom: -100vh; margin-bottom: -100svh;
 }
 .hak-sahne { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; isolation: isolate; }
 .gecit { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: 0; pointer-events: none; }
@@ -461,6 +463,7 @@ main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index:
 }
 .hak-satir { display: block; overflow: hidden; padding: .12em .05em .24em 0; margin: -.12em 0 -.24em; white-space: nowrap; }
 .hak-satir > span { display: inline-block; }
+.hak-perde.perde--aktif, .hak-kunye.perde--aktif { pointer-events: auto; }
 .hak-perde p { font-size: clamp(1.15rem, 1.65vw, 1.95rem); line-height: 1.42; letter-spacing: -.01em; text-wrap: pretty; padding-bottom: .35rem; }
 
 /* Kısa bilgiler son açıklığın içinde; yerini ve boyunu GecitFilmi.js yazar */
@@ -500,7 +503,7 @@ main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index:
 
 /* Kısa ekran (yatay telefon) ve "hareketi azalt": film yok, metinler tek görselin altında sırayla */
 @media (max-height: 540px), (prefers-reduced-motion: reduce) {
-    .hakkimda { height: auto; }
+    .hakkimda { height: auto; margin-bottom: 0; }
     .hak-sahne {
         position: relative; height: auto; display: grid; gap: 4rem; padding: 45vh var(--kenar) 5rem; background: #0F1012;
     }

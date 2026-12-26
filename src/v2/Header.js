@@ -29,8 +29,12 @@ const Header = () => {
         window.addEventListener('scroll', kaydir, { passive: true });
 
         const bolumler = linkler.map((l) => document.getElementById(l.id)).filter(Boolean);
+        // Hakkımda ile Çalışmalar bir ekran boyu üst üste biner: ortadakilerin en alttaki sayılır
+        const ortada = new Set();
         const gozlemci = new IntersectionObserver((girdiler) => {
-            girdiler.forEach((g) => { if (g.isIntersecting) setAktif(g.target.id); });
+            girdiler.forEach((g) => { if (g.isIntersecting) ortada.add(g.target.id); else ortada.delete(g.target.id); });
+            const son = linkler.filter((l) => ortada.has(l.id)).pop();
+            if (son) setAktif(son.id);
         }, { rootMargin: '-45% 0px -50% 0px' });
         bolumler.forEach((b) => gozlemci.observe(b));
 
