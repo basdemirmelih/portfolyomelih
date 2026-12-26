@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 
 // Önceden üretilmiş film (araclar/gecit.py), kaydırmaya bağlı oynar. Ekran kartında sahne hesabı yoktur;
 // her karede yalnızca bir görsel çizilir, bu yüzden telefonda da hafiftir.
-const KARE = 142;
+const KARE = 166;
 const KLASOR = { yatay: '/gecit/d', dikey: '/gecit/m' };
 const ORAN = { yatay: 1440 / 810, dikey: 576 / 1024 };
 // Son karedeki açıklığın merkezi ve yarıçapı (görselin genişliğine/yüksekliğine oranla)
@@ -110,6 +110,16 @@ function kur(tuval, bolum, kare) {
         ctx.clearRect(0, 0, W, H); // son karelerde açıklığın içi saydam
         ctx.drawImage(acik.get(a), x, y, gw, gh);
         if (tam && k > 0.02) { ctx.globalAlpha = k; ctx.drawImage(acik.get(ust), x, y, gw, gh); }
+        // Saydam karelerde açıklığın içi: girişin sonunda sayfa karanlığa gömülür, son halkada geri gelir
+        const f = tam ? simdi : a;
+        const karanlik = f < 24 ? Math.max(0, (f - 15) / 9) : Math.min(1, Math.max(0, (141 - f) / 18));
+        if (karanlik > 0 && (f < 25 || f >= 119)) {
+            ctx.globalAlpha = karanlik;
+            ctx.globalCompositeOperation = 'destination-over';
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, W, H);
+            ctx.globalCompositeOperation = 'source-over';
+        }
     };
 
     const dongu = (t) => {
@@ -155,9 +165,8 @@ function kur(tuval, bolum, kare) {
     };
 }
 
-const GecitFilmi = ({ kare, tuvalRef }) => {
-    const kendi = useRef(null);
-    const ref = tuvalRef || kendi;
+const GecitFilmi = ({ kare }) => {
+    const ref = useRef(null);
     useEffect(() => {
         const tuval = ref.current;
         const bolum = tuval.closest('section');
@@ -171,7 +180,7 @@ const GecitFilmi = ({ kare, tuvalRef }) => {
         }, { rootMargin: '150% 0px' });
         yaklasti.observe(bolum);
         return () => { yaklasti.disconnect(); temizle?.(); };
-    }, [kare, ref]);
+    }, [kare]);
     return <canvas className="gecit" ref={ref} aria-hidden="true" />;
 };
 

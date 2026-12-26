@@ -436,15 +436,17 @@ main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index:
 .serit--cizgili i { -webkit-text-stroke: 0; }
 
 /* ---------- Hakkımda: geçit (About.js, GecitFilmi.js) ----------
-   Bölüm altı ekran, içindeki sahne ekrana yapışık. Altta film, üstünde az ve büyük yazı. */
+   Bölüm yedi ekran, içindeki sahne ekrana yapışık. Altta film, üstünde az ve büyük yazı. */
 .hakkimda {
-    --yazi: #ECEAE4; --soluk: #A3A4A9; color: var(--yazi);
-    height: 600vh; height: 600svh; overflow: clip;
-    /* Son ekranda Çalışmalar bu sahnenin altından geçer ve açıklığın içinden görünür */
+    height: 700vh; height: 700svh; overflow: clip;
+    /* İlk ekranda üstteki sayfa, son ekranda Çalışmalar bu sahnenin altından geçer; açıklığın içinden görünürler */
+    margin-top: -100vh; margin-top: -100svh;
     position: relative; z-index: 2; pointer-events: none; margin-bottom: -100vh; margin-bottom: -100svh;
 }
+.hak-hedef { position: absolute; top: 100vh; top: 100svh; height: 500vh; height: 500svh; width: 1px; }
+.hak-renk { position: absolute; top: 230vh; top: 230svh; height: 1px; width: 1px; }
 .hak-sahne { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; isolation: isolate; }
-.gecit { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: 0; pointer-events: none; }
+.gecit { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 
 .hak-etiket { position: absolute; left: var(--kenar); top: clamp(5.4rem, 12svh, 7rem); }
 .hak-perde {
@@ -455,7 +457,7 @@ main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index:
 .hak-perde::before {
     content: ''; position: absolute; z-index: -1; pointer-events: none;
     inset: -9rem calc(var(--kenar) * -1) -11rem;
-    background: linear-gradient(to top, rgba(6, 6, 8, .82), rgba(6, 6, 8, .5) 45%, transparent);
+    background: linear-gradient(to top, color-mix(in srgb, var(--zemin) 80%, transparent), color-mix(in srgb, var(--zemin) 50%, transparent) 45%, transparent);
 }
 .hak-perde h3 {
     font-family: var(--f-genis); font-weight: 700; font-stretch: 118%;
@@ -503,7 +505,8 @@ main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index:
 
 /* Kısa ekran (yatay telefon) ve "hareketi azalt": film yok, metinler tek görselin altında sırayla */
 @media (max-height: 540px), (prefers-reduced-motion: reduce) {
-    .hakkimda { height: auto; margin-bottom: 0; }
+    .hakkimda { height: auto; margin: 0; }
+    .hak-hedef, .hak-renk { top: 0; height: 100%; }
     .hak-sahne {
         position: relative; height: auto; display: grid; gap: 4rem; padding: 45vh var(--kenar) 5rem; background: #0F1012;
     }

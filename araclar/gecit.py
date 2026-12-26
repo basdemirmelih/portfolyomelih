@@ -7,9 +7,10 @@ import numpy as np
 from mathutils import Vector
 
 KLASOR, W, H, ORNEK = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
-BEKLE, AC, SON_AC, CIKIS = 8, 36, 22, 24
-KARE = 3 * BEKLE + 2 * AC + SON_AC + CIKIS
-SAYDAM = 96  # bu kareden sonra açıklığın içi saydamdır: arkasından sayfanın devamı görünür
+GIRIS, BEKLE, AC, SON_AC, CIKIS = 24, 8, 36, 22, 24
+KARE = GIRIS + 3 * BEKLE + 2 * AC + SON_AC + CIKIS
+# Girişte ve son halkada açıklığın içi saydamdır: arkasından üstteki ve alttaki sayfa görünür
+saydam = lambda f: f < GIRIS or f >= GIRIS + 96
 ILK, SON, ADIM = (int(x) for x in (sys.argv[5:8] + [0, KARE - 1, 1][len(sys.argv[5:8]):]))
 DIKEY = H > W
 ARALIK = 6.5   # halkalar arası derinlik
@@ -29,18 +30,21 @@ sc.view_settings.look = 'AgX - Medium High Contrast'
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
 w.node_tree.nodes['Background'].inputs[0].default_value = (.0015, .0016, .002, 1)
 
-# Koyu saten metal, bıçak boyunca fırçalanmış
-m = bpy.data.materials.new('bicak'); m.use_nodes = True
-nt = m.node_tree; P = nt.nodes['Principled BSDF']
-P.inputs['Base Color'].default_value = (.045, .046, .05, 1)
-P.inputs['Roughness'].default_value = .42
-P.inputs['Metallic'].default_value = .5
-uv = nt.nodes.new('ShaderNodeUVMap'); mp = nt.nodes.new('ShaderNodeMapping')
-mp.inputs['Scale'].default_value = (90, 2, 1)
-nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1; nz.inputs['Detail'].default_value = 4
-bm = nt.nodes.new('ShaderNodeBump'); bm.inputs['Strength'].default_value = .2; bm.inputs['Distance'].default_value = .01
-nt.links.new(uv.outputs[0], mp.inputs[0]); nt.links.new(mp.outputs[0], nz.inputs[0])
-nt.links.new(nz.outputs[0], bm.inputs['Height']); nt.links.new(bm.outputs[0], P.inputs['Normal'])
+# Saten metal, bıçak boyunca fırçalanmış. Her halka bir öncekinden koyu: açık gri, koyu gri, siyah
+def malzeme(renk, puruz, metal):
+    m = bpy.data.materials.new('bicak'); m.use_nodes = True
+    nt = m.node_tree; P = nt.nodes['Principled BSDF']
+    P.inputs['Base Color'].default_value = (*renk, 1)
+    P.inputs['Roughness'].default_value = puruz
+    P.inputs['Metallic'].default_value = metal
+    uv = nt.nodes.new('ShaderNodeUVMap'); mp = nt.nodes.new('ShaderNodeMapping')
+    mp.inputs['Scale'].default_value = (90, 2, 1)
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1; nz.inputs['Detail'].default_value = 4
+    bm = nt.nodes.new('ShaderNodeBump'); bm.inputs['Strength'].default_value = .2; bm.inputs['Distance'].default_value = .01
+    nt.links.new(uv.outputs[0], mp.inputs[0]); nt.links.new(mp.outputs[0], nz.inputs[0])
+    nt.links.new(nz.outputs[0], bm.inputs['Height']); nt.links.new(bm.outputs[0], P.inputs['Normal'])
+    return m
+TONLAR = [malzeme((.50, .515, .54), .5, .15), malzeme((.10, .104, .115), .44, .4), malzeme((.045, .046, .05), .42, .5)]
 
 NU, NV = 22, 80
 u, v = np.meshgrid(np.linspace(0, 1, NU), np.linspace(0, 1, NV))
@@ -61,23 +65,31 @@ for k in range(3):
         me = bpy.data.meshes.new('b'); me.from_pydata(nokta(0, .2, 0, yon).tolist(), [], YUZ)
         l = me.uv_layers.new(); U = np.stack([u.ravel() + i * .37 + k, v.ravel() + i], 1)
         ix = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', ix); l.data.foreach_set('uv', U[ix].ravel())
-        me.shade_smooth(); me.materials.append(m)
+        me.shade_smooth(); me.materials.append(TONLAR[k])
         o = bpy.data.objects.new('b', me); sc.collection.objects.link(o)
         s = o.modifiers.new('s', 'SOLIDIFY'); s.thickness = .022; s.offset = 0
-        halkalar.append((k, i, yon, me))
+        halkalar.append((k, i, yon, me, o))
 
-def isik(yer, hedef, boy, guc, boy2=None):
+ILK_HALKA = bpy.data.collections.new('ilk')
+for o in list(sc.collection.objects)[:BICAK]: ILK_HALKA.objects.link(o)
+def isik(yer, hedef, boy, guc, boy2=None, yalniz=None):
     l = bpy.data.lights.new('l', 'AREA'); l.energy = guc; l.size = boy
     if boy2: l.shape = 'RECTANGLE'; l.size_y = boy2
     o = bpy.data.objects.new('l', l); o.location = yer
     o.rotation_euler = (Vector(hedef) - Vector(yer)).to_track_quat('-Z', 'Y').to_euler()
+    if yalniz: o.light_linking.receiver_collection = yalniz
     o.visible_camera = False; sc.collection.objects.link(o)
-# Işık hep sağdan ve üstten gelir: sol alt köşe karanlık kalır, başlık orada durur
-for k in range(3):
-    z = -k * ARALIK
-    isik((-2.5, 6, z + 4.2), (.5, 1, z - .6), 1.6, 520)        # üstten
-    isik((6.5, .5, z + 2.6), (1.2, 0, z - .6), 1, 420, 4)      # yandan sıyıran şerit
-    isik((1.5, 1.2, z - 2.2), (0, 0, z), 1., 110)              # arkadan: açıklığın dudağına vurur
+# Işık hep sağdan ve üstten gelir: sol alt köşe sakin kalır, başlık orada durur
+def isiklar():
+    for k in range(3):
+        z = -k * ARALIK
+        g = (.5, .95, 1.)[k]
+        isik((-2.5, 6, z + 4.2), (.5, 1, z - .6), 1.6, 520 * g)      # üstten
+        isik((6.5, .5, z + 2.6), (1.2, 0, z - .6), 1, 420 * g, 4)    # yandan sıyıran şerit
+        isik((1.5, 1.2, z - 2.2), (0, 0, z), 1., 110)                # arkadan: açıklığın dudağına vurur
+    # Açık halka gölgede kararmasın: önden geniş, yumuşak dolgu (yalnız ilk halkaya)
+    isik((-3, -1, 9.5), (0, 0, 0), 7, 620, None, ILK_HALKA)
+isiklar()
 
 c = bpy.data.cameras.new('c'); kam = bpy.data.objects.new('c', c); sc.collection.objects.link(kam); sc.camera = kam
 c.sensor_fit = 'HORIZONTAL'; c.clip_start = .02
@@ -88,6 +100,8 @@ else: c.shift_x, c.shift_y = -.09, -.035
 yumusak = lambda t: t * t * t * (t * (t * 6 - 15) + 10)
 def durum(f):
     """kare -> (halka, bekleme 0..1, açılma 0..1)"""
+    if f < GIRIS: return 0, 0., 0.
+    f -= GIRIS
     for k in range(3):
         if f < BEKLE: return k, f / BEKLE, 0.
         f -= BEKLE
@@ -102,10 +116,15 @@ for f in range(ILK, SON + 1, ADIM):
     if os.path.exists(yol): continue
     k, b, a = durum(f)
     x = max(0., a - 1); a = min(1., a); cx = .64 * x ** 1.6
-    sc.render.film_transparent = f >= SAYDAM
-    sc.render.image_settings.color_mode = 'RGBA' if f >= SAYDAM else 'RGB'
+    sc.render.film_transparent = saydam(f)
+    sc.render.image_settings.color_mode = 'RGBA' if saydam(f) else 'RGB'
     son = k == 2
-    for (h, i, yon, me) in halkalar:
+    # Giriş: üç halka da sonuna kadar açık başlar, sırayla sayfanın üstüne kapanır. Hesap, açıklığın
+    # ekrandaki görünen boyuyla yapılır; arkadaki halkalar öndekinin ardından belirir.
+    gx = f / GIRIS if f < GIRIS else 1.
+    ge = .5 * gx + .5 * gx * gx * (3 - 2 * gx)
+    gor = 1.12 * (.061 / 1.12) ** ge
+    for (h, i, yon, me, o) in halkalar:
         if h < k: ac = 1.
         elif h > k: ac = 0.
         else: ac = yumusak(min(1, a * 1.25)) if not son else yumusak(a)
@@ -113,7 +132,13 @@ for f in range(ILK, SON + 1, ADIM):
         bek = b if h == k else (1. if h < k else 0.)
         ri = .36 + .08 * bek + (4.3 if not (son and h == 2) else (1.12 if not DIKEY else 1.8)) * ac
         if h == 2: ri += 3.6 * cx
-        aci = 2 * math.pi * i / BICAK + h * .9 + .10 * bek + 1.15 * ac + (.8 * cx if h == 2 else 0)
+        o.hide_render = False
+        if gx < 1:
+            son_oran = (1., .476, .312)[h]; bas = (0., .3, .42)[h]
+            oran = 1.12 + (son_oran - 1.12) * yumusak(min(1, max(0, (gx - bas) / (1 - bas)))) if h else 1.
+            o.hide_render = h > 0 and oran >= 1
+            ri = min(8., gor * oran * (5.9 + h * ARALIK))
+        aci = 2 * math.pi * i / BICAK + h * .9 + .10 * bek + 1.15 * ac + (.8 * cx if h == 2 else 0) - 1.5 * (1 - ge)
         me.vertices.foreach_set('co', nokta(aci, ri, -h * ARALIK, yon).astype(np.float32).ravel()); me.update()
     ileri = 6.1 if not son else .8
     uzak = 5.9 - .3 * b - ileri * yumusak(a) - 4.2 * cx
