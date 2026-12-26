@@ -30,7 +30,7 @@ sc.view_settings.look = 'AgX - Medium High Contrast'
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
 w.node_tree.nodes['Background'].inputs[0].default_value = (.0015, .0016, .002, 1)
 
-# Saten metal, bıçak boyunca fırçalanmış. Her halka bir öncekinden koyu: açık gri, koyu gri, siyah
+# Saten metal, bıçak boyunca fırçalanmış. Rengi kare kare değişir (tonla)
 def malzeme(renk, puruz, metal):
     m = bpy.data.materials.new('bicak'); m.use_nodes = True
     nt = m.node_tree; P = nt.nodes['Principled BSDF']
@@ -44,7 +44,15 @@ def malzeme(renk, puruz, metal):
     nt.links.new(uv.outputs[0], mp.inputs[0]); nt.links.new(mp.outputs[0], nz.inputs[0])
     nt.links.new(nz.outputs[0], bm.inputs['Height']); nt.links.new(bm.outputs[0], P.inputs['Normal'])
     return m
-TONLAR = [malzeme((.50, .515, .54), .5, .15), malzeme((.10, .104, .115), .44, .4), malzeme((.045, .046, .05), .42, .5)]
+TONLAR = [malzeme((.5, .5, .5), .5, .2) for _ in range(3)]
+def tonla(k, t):
+    """t: 0 açık gri, 1 orta-koyu gri, 2 siyah; arası kesintisiz"""
+    p = TONLAR[k].node_tree.nodes['Principled BSDF']; t = max(0., min(2., t))
+    g = math.exp(np.interp(t, [0, 1, 2], [math.log(.52), math.log(.15), math.log(.045)]))
+    p.inputs['Base Color'].default_value = (g * .98, g, g * 1.06, 1)
+    p.inputs['Metallic'].default_value = np.interp(t, [0, 1, 2], [.15, .35, .5])
+    p.inputs['Roughness'].default_value = np.interp(t, [0, 1, 2], [.5, .45, .42])
+    DOLGU[k].energy = 620 * max(0., 1 - t / 1.5) ** 1.3
 
 NU, NV = 22, 80
 u, v = np.meshgrid(np.linspace(0, 1, NU), np.linspace(0, 1, NV))
@@ -70,8 +78,9 @@ for k in range(3):
         s = o.modifiers.new('s', 'SOLIDIFY'); s.thickness = .022; s.offset = 0
         halkalar.append((k, i, yon, me, o))
 
-ILK_HALKA = bpy.data.collections.new('ilk')
-for o in list(sc.collection.objects)[:BICAK]: ILK_HALKA.objects.link(o)
+HALKA = [bpy.data.collections.new(f'h{k}') for k in range(3)]
+for n, o in enumerate(list(sc.collection.objects)): HALKA[n // BICAK].objects.link(o)
+DOLGU = []
 def isik(yer, hedef, boy, guc, boy2=None, yalniz=None):
     l = bpy.data.lights.new('l', 'AREA'); l.energy = guc; l.size = boy
     if boy2: l.shape = 'RECTANGLE'; l.size_y = boy2
@@ -79,16 +88,19 @@ def isik(yer, hedef, boy, guc, boy2=None, yalniz=None):
     o.rotation_euler = (Vector(hedef) - Vector(yer)).to_track_quat('-Z', 'Y').to_euler()
     if yalniz: o.light_linking.receiver_collection = yalniz
     o.visible_camera = False; sc.collection.objects.link(o)
+    return l
 # Işık hep sağdan ve üstten gelir: sol alt köşe sakin kalır, başlık orada durur
 def isiklar():
     for k in range(3):
         z = -k * ARALIK
-        g = (.5, .95, 1.)[k]
+        g = (.5, .8, 1.)[k]
         isik((-2.5, 6, z + 4.2), (.5, 1, z - .6), 1.6, 520 * g)      # üstten
         isik((6.5, .5, z + 2.6), (1.2, 0, z - .6), 1, 420 * g, 4)    # yandan sıyıran şerit
         isik((1.5, 1.2, z - 2.2), (0, 0, z), 1., 110)                # arkadan: açıklığın dudağına vurur
-    # Açık halka gölgede kararmasın: önden geniş, yumuşak dolgu (yalnız ilk halkaya)
-    isik((-3, -1, 9.5), (0, 0, 0), 7, 620, None, ILK_HALKA)
+        # Açık tonlar gölgede kararmasın: önden geniş, yumuşak dolgu. Halka karardıkça söner (tonla)
+        d = isik((-3, -1, z + 9.5), (0, 0, z), 7, 620, None, HALKA[k])
+        d.use_shadow = k == 0
+        DOLGU.append(d)
 isiklar()
 
 c = bpy.data.cameras.new('c'); kam = bpy.data.objects.new('c', c); sc.collection.objects.link(kam); sc.camera = kam
@@ -119,6 +131,9 @@ for f in range(ILK, SON + 1, ADIM):
     sc.render.film_transparent = saydam(f)
     sc.render.image_settings.color_mode = 'RGBA' if saydam(f) else 'RGB'
     son = k == 2
+    # Ton filmle birlikte akar; arkadaki halka öndekinden yalnızca biraz koyudur
+    ilerleme = k + (yumusak(min(1., a)) if not son else 0.)
+    for h in range(3): tonla(h, .6 * ilerleme + .4 * h)
     # Giriş: üç halka da sonuna kadar açık başlar, sırayla sayfanın üstüne kapanır. Hesap, açıklığın
     # ekrandaki görünen boyuyla yapılır; arkadaki halkalar öndekinin ardından belirir.
     gx = f / GIRIS if f < GIRIS else 1.
