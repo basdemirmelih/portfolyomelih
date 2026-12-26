@@ -7,15 +7,15 @@ const azaltildi = hareketAzalt();
 
 const PERDELER = [
     {
-        baslik: ['Kod', 'yazarım.'],
+        baslik: 'Yazılım.',
         metin: 'Balıkesir Üniversitesi’nde 4. sınıf bilgisayar mühendisliği öğrencisiyim. Masaüstü ve mobil uygulamalar, web arayüzleri ve Unity ile oyunlar geliştirdim.',
     },
     {
-        baslik: ['Açık', 'ararım.'],
+        baslik: 'Güvenlik.',
         metin: 'Laboratuvarda keşiften yetki yükseltmeye zafiyet analizi yapıyorum. Siber Vatan’da CTF Türkiye finalisti oldum.',
     },
     {
-        baslik: ['İz', 'sürerim.'],
+        baslik: 'İstihbarat.',
         metin: 'Odağım siber tehdit istihbaratı. CoreSynapseAI’deki stajımda gerçek tehdit verilerini araştırdım, analiz ettim ve raporladım.',
     },
 ];
@@ -90,11 +90,11 @@ const About = () => {
                     <span aria-hidden="true">M.B./ </span><span>Hakkımda</span>
                 </h2>
                 {PERDELER.map((p, i) => (
-                    <article className={`hak-perde ${sinif(i, durum)}`} key={p.baslik[0]}>
-                        <h3>
-                            {p.baslik.map((s, j) => (
-                                <span className="hak-satir" key={s}><span style={{ '--s': j }}>{s}</span>{' '}</span>
-                            ))}
+                    <article className={`hak-perde ${sinif(i, durum)}`} key={p.baslik}>
+                        <h3 aria-label={p.baslik}>
+                            <span className="hak-satir" aria-hidden="true">
+                                {[...p.baslik].map((h, j) => <span key={j} style={{ '--s': j }}>{h}</span>)}
+                            </span>
                         </h3>
                         <p>{p.metin}</p>
                     </article>

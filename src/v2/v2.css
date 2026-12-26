@@ -446,22 +446,22 @@ main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index:
 
 .hak-etiket { position: absolute; left: var(--kenar); top: clamp(5.4rem, 12svh, 7rem); }
 .hak-perde {
-    position: absolute; left: var(--kenar); right: var(--kenar); bottom: clamp(2rem, 6svh, 4rem);
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 25rem); align-items: end; gap: 2rem clamp(2rem, 6vw, 7rem);
+    position: absolute; left: var(--kenar); right: var(--kenar); bottom: clamp(3.5rem, 15svh, 10rem);
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, clamp(24rem, 36vw, 40rem)); align-items: end; gap: 2rem clamp(1.5rem, 3vw, 4rem);
 }
 /* Metnin altına yumuşak karanlık: parlak bıçakların üstünde de okunur */
 .hak-perde::before {
     content: ''; position: absolute; z-index: -1; pointer-events: none;
-    inset: -9rem calc(var(--kenar) * -1) -4rem;
+    inset: -9rem calc(var(--kenar) * -1) -11rem;
     background: linear-gradient(to top, rgba(6, 6, 8, .82), rgba(6, 6, 8, .5) 45%, transparent);
 }
 .hak-perde h3 {
     font-family: var(--f-genis); font-weight: 700; font-stretch: 118%;
-    font-size: clamp(3.4rem, min(8.6vw, 15.5svh), 9.6rem); line-height: .98; letter-spacing: -0.03em;
+    font-size: clamp(3.4rem, min(8vw, 17svh), 10rem); line-height: .98; letter-spacing: -0.03em;
 }
 .hak-satir { display: block; overflow: hidden; padding: .12em .05em .24em 0; margin: -.12em 0 -.24em; white-space: nowrap; }
 .hak-satir > span { display: inline-block; }
-.hak-perde p { font-size: clamp(1.02rem, 1.15vw, 1.2rem); line-height: 1.55; padding-bottom: .5rem; }
+.hak-perde p { font-size: clamp(1.15rem, 1.65vw, 1.95rem); line-height: 1.42; letter-spacing: -.01em; text-wrap: pretty; padding-bottom: .35rem; }
 
 /* Kısa bilgiler son açıklığın içinde; yerini ve boyunu GecitFilmi.js yazar */
 .hak-kunye {
@@ -479,9 +479,9 @@ main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index:
     .hak-perde.perde--aktif, .hak-kunye.perde--aktif { visibility: visible; transition: visibility 0s; }
     .hak-perde::before { opacity: 0; transition: opacity .6s ease; }
     .hak-perde.perde--aktif::before { opacity: 1; }
-    .hak-satir > span { transform: translateY(130%); transition: transform .5s var(--yavas) calc(var(--s) * 40ms); }
+    .hak-satir > span { transform: translateY(130%); transition: transform .5s var(--yavas) calc(var(--s) * 18ms); }
     .perde--gecti .hak-satir > span { transform: translateY(-130%); }
-    .perde--aktif .hak-satir > span { transform: none; transition: transform 1.15s cubic-bezier(.16, 1, .3, 1) calc(.1s + var(--s) * 110ms); }
+    .perde--aktif .hak-satir > span { transform: none; transition: transform 1.15s cubic-bezier(.16, 1, .3, 1) calc(.1s + var(--s) * 38ms); }
     .hak-perde p { opacity: 0; transform: translateY(18px); transition: opacity .25s ease, transform .45s ease; }
     .hak-perde.perde--gecti p { transform: translateY(-14px); }
     .hak-perde.perde--aktif p { opacity: 1; transform: none; transition: opacity .8s ease .4s, transform 1s var(--cikis) .4s; }
@@ -491,9 +491,9 @@ main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index:
 
 @media (max-width: 860px) {
     .hak-etiket { top: 5.4rem; }
-    .hak-perde { grid-template-columns: 1fr; gap: 1.1rem; bottom: clamp(1.8rem, 5svh, 3rem); }
-    .hak-perde h3 { font-size: clamp(3rem, 16.5vw, 6rem); }
-    .hak-perde p { font-size: 1rem; line-height: 1.5; max-width: 34rem; padding: 0; }
+    .hak-perde { grid-template-columns: 1fr; gap: 1.1rem; bottom: clamp(2.2rem, 9svh, 5.5rem); }
+    .hak-perde h3 { font-size: clamp(2.4rem, 13.6vw, 6rem); }
+    .hak-perde p { font-size: clamp(1.08rem, 4.6vw, 1.35rem); line-height: 1.45; max-width: 34rem; padding: 0; }
     .hak-kunye dd { font-size: .98rem; }
     .hak-kunye { gap: clamp(.7rem, 1.8svh, 1.2rem); }
 }
