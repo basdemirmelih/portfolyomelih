@@ -142,7 +142,9 @@ export function duraklariKur(bolum, sahne, goster) {
         const s = yer();
         if (hedef !== null || basilan || kaydirici.programli || s < 0.06 || s > SON - 0.06 || durakta(s)) return;
         disHiz = 0;
-        karsila(sonYon > 0 ? Math.ceil(s) : Math.floor(s));
+        // Ufak kayma (ör. telefon çevrilince) aynı durağa döner, fazlası gidilen yöndekine
+        const yakin = Math.round(s);
+        karsila(Math.abs(s - yakin) < 0.15 ? yakin : sonYon > 0 ? Math.ceil(s) : Math.floor(s));
     };
     const kaydi = () => {
         const s = yer(); const o = onceki; onceki = s;
