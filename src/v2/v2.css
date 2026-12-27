@@ -32,6 +32,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 html.lenis, html.lenis body { height: auto; }
+/* Telefonda duraklar arasında kaydırmayı duraklar.js sürer; iki parmakla büyütme açık kalır */
+html.durakli, .durakli body, .durakli main, .durakli main * { touch-action: pinch-zoom; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-stopped { overflow: hidden; }
 
