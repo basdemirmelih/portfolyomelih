@@ -268,6 +268,8 @@ p, h1, h2, h3, dl, dd { margin: 0; }
     .giris-gorsel { -webkit-mask-image: linear-gradient(#000 56%, rgba(0, 0, 0, .3) 73%); mask-image: linear-gradient(#000 56%, rgba(0, 0, 0, .3) 73%); }
 }
 .isim-ic { display: inline-block; white-space: nowrap; }
+/* Hero.js yazı boyutunu ölçerken geçiş araya girmesin ("hareketi azalt" kuralı her öğeye çok kısa bir geçiş verir) */
+.isim.isim, .isim.isim * { transition: none !important; }
 /* Degrade yazı yalnızca harfin kutusunu boyar; sıkı satır aralığında İ'nin noktası kutunun dışında
    kalıp görünmüyordu. Kutu yukarı doğru uzatılır (yerleşim değişmez). */
 .isim .harf, .iletisim-dev .harf { padding-top: .24em; margin-top: -.24em; }
@@ -285,6 +287,20 @@ p, h1, h2, h3, dl, dd { margin: 0; }
     background: linear-gradient(180deg, var(--yazi) 40%, color-mix(in srgb, var(--yazi) 58%, var(--zemin)));
     -webkit-background-clip: text; background-clip: text; color: transparent;
 }
+/* Geniş ekranda harfler de fenerle aydınlanır. --fx/--fy: fenerin ada göre yeri, --lx/--ly: harfin yeri,
+   --fr: hüzmenin yarıçapı, --fg: gücü, --fl: karanlıktaki parlaklık (Hero.js yazar). */
+@media (min-width: 861px) and (orientation: landscape) {
+    .isim--fener .harf {
+        --hx: calc(var(--fx, 0px) - var(--lx, 0px)); --hy: calc(var(--fy, 0px) - var(--ly, 0px));
+        --huzme: color-mix(in srgb, var(--yazi) var(--fg, 0%), transparent);
+        --kor: color-mix(in srgb, var(--yazi) var(--fl, 33%), var(--zemin));
+        background: radial-gradient(circle var(--fr, 1px) at var(--hx) var(--hy), var(--huzme) 74%, transparent 100%), linear-gradient(var(--kor), var(--kor));
+        -webkit-background-clip: text; background-clip: text;
+    }
+    .isim--fener .harf--i::after {
+        background: radial-gradient(circle var(--fr, 1px) at calc(var(--hx) - .08em) calc(var(--hy) - var(--nokta-ust)), var(--huzme) 74%, transparent 100%), linear-gradient(var(--kor), var(--kor));
+    }
+}
 
 .giris-gorsel {
     /* --boy: çizimin boyu. Başın tepesi %10'unda, çene %57'sinde. */
@@ -293,8 +309,9 @@ p, h1, h2, h3, dl, dd { margin: 0; }
     height: var(--boy); width: calc(var(--boy) * .7994);
     top: -2svh; left: calc(var(--orta) - var(--boy) * .3997);
 }
-.giris-gorsel-ic { position: relative; width: 100%; height: 100%; will-change: transform; }
-.giris-gorsel img, .giris-gorsel canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.giris-gorsel img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Fenerin tuvali girişin tamamını kaplar: yüz, duvardaki aydınlık ve başın gölgesi (fener.js) */
+.giris-isik { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; will-change: opacity; }
 
 /* Ad ve yazılar alttan yukarı tek bir akış. Masaüstünde yazı bloğu MELİH satırının sağındaki boşluğa,
    satırın tabanına hizalı oturur; böylece ad aşağıda (boyun-göğüs hizasında) kalır ve yazıyla çakışmaz. */
