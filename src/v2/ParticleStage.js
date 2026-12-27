@@ -70,6 +70,15 @@ const ParticleStage = ({ fontlarHazir }) => {
             },
         });
 
+        // Telefonda duraklar.js bu sahneyi de sürer (bir parmak hareketi = bir alan): ilk üç alanın sayfadaki yeri ve
+        // parmağın gösterdiği alan. Alan hareketin başında seçilir, sayfanın oraya varması beklenmez.
+        if (tetik && mobil) {
+            kaydirici.sahne = {
+                yerler: () => [0, 1, 2].map((i) => tetik.start + (tetik.end - tetik.start) * sonDurak * (i / SON) + (i ? 0 : 1)),
+                hedefle: (i) => { kilitHedef = i; if (i !== null) setAktif(i); },
+            };
+        }
+
         tetikRef.current = tetik && ((i) => tetik.start + (tetik.end - tetik.start) * sonDurak * (i / SON) + (i === 0 ? 1 : 0));
 
         // Kaydırma kilidi (fareli bilgisayarlar): sayfanın başından sahnenin sonuna kadar her kaydırma
@@ -180,6 +189,7 @@ const ParticleStage = ({ fontlarHazir }) => {
 
         return () => {
             iptal = true;
+            kaydirici.sahne = null;
             clearTimeout(baglaZaman);
             if (typeof lenisKapat === 'function') lenisKapat();
             motor.current?.yokEt();

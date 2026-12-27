@@ -9,7 +9,8 @@ ScrollTrigger.config({ ignoreMobileResize: true });
 
 // Lenis örneği App içinde kurulur; menü ve "başa dön" buradan erişir.
 // programli: menü bağlantısıyla yapılan kaydırma sürerken true (kaydırma kilidi bunu yakalamaz).
-export const kaydirici = { lenis: null, programli: false };
+// sahne: Yetenekler'in durakları (ParticleStage kurar, duraklar.js kullanır).
+export const kaydirici = { lenis: null, programli: false, sahne: null };
 
 export const hareketAzalt = () =>
     typeof window !== 'undefined' &&
@@ -39,7 +40,9 @@ if (typeof window !== 'undefined') {
 }
 
 export function git(hedef) {
-    const el = typeof hedef === 'string' ? document.querySelector(hedef) : hedef;
+    let el = typeof hedef === 'string' ? document.querySelector(hedef) : hedef;
+    // Ekrana sabitlenmiş bölüm "zaten buradasın" der; başı, yerini tutan sarmalayıcıdır
+    el = el?.closest?.('.pin-spacer') || el;
     if (kaydirici.lenis) {
         kaydirici.programli = true;
         varis = Infinity;

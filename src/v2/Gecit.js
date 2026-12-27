@@ -20,7 +20,7 @@ function kur(tuval, bolum, kare, kareSec, durakli) {
     let kalite = 1;
     let simdi = kare.current;
     let fx = 0; let fy = 0; let hx = 0; let hy = 0;
-    let sonCizim = ''; let ortulu = false; let gizliTuval = false;
+    let sonCizim = ''; let ortulu = false;
     let raf = 0; let gorunur = false; let t0 = 0; let hazir = false; let durgun = 0;
 
     const boyutla = () => {
@@ -70,8 +70,6 @@ function kur(tuval, bolum, kare, kareSec, durakli) {
         fx += (hx - fx) * Math.min(1, dt * 3); fy += (hy - fy) * Math.min(1, dt * 3);
         const im = `${simdi.toFixed(durakli ? 5 : 3)}|${fx.toFixed(4)}|${fy.toFixed(4)}`;
         if (im !== sonCizim && W) {
-            // Açıklık ekrandan genişken tuval bomboştur: araç duvarının üstünde boşuna birleştirilmesin
-            const bos = f < 0.05; if (bos !== gizliTuval) { gizliTuval = bos; tuval.style.visibility = bos ? 'hidden' : ''; }
             cizer.ciz(an, W, H, fx, fy);
             if (sonCizim) yukuOlc(gecen);
             sonCizim = im;
