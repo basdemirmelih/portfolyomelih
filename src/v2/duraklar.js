@@ -19,6 +19,8 @@ const OTURMA = 12; // son yaklaşma: hız, kalan yolun bu katını aşmaz (sert 
 const EN_COK_SIRA = 3;
 const DURMA = 240; // ms; sırada kaydırma varken bir durakta kalınan süre
 const DURMA_KISA = 130; // birden çok kaydırma sıradayken
+const KILIT = 3000; // ms; en hızlı fırlatmanın ataleti bile bu sürede söner
+const EN_COK_DUZELTME = 6; // atalet kilide rağmen sürüyorsa bu kadar düzeltmeden sonra inat edilmez
 // -5: ad, -4..-1: Yetenekler'in dört alanı, 0: araç duvarı, 1-3: başlıklar, 4: kısa bilgiler, 5: Çalışmalar
 const ILK = -5;
 const SON = 5;
@@ -78,7 +80,21 @@ export function duraklariKur(bolum, sahne, goster) {
     let sira = 0; let siraZaman = 0; // bekleyen kaydırmalar (işareti yönü)
     let yigin = 0; // sıranın bu akıştaki en uzun hali: sıra erirken sayfa yavaşlamaz
     let varisYonu = 0; let varis = -1e9; // son durağa hangi yönden, ne zaman gelindi
-    let tut = null; // { y, bitis }: tarayıcının ataleti sönene kadar sayfa durakta tutulur
+    let tut = null; // { y, bitis, kez }: tarayıcının ataleti sönene kadar sayfa durakta tutulur
+    let akiyor = false; // ataletle inatlaşılmadı: sayfa kendi durur, sonra en yakın durağa oturur
+
+    // Telefonda parmağın ataletini susturur. iPhone'da kaydırmayı kapatmak ataleti bitirmez, yalnızca bekletir: erken
+    // açılırsa kalan atalet sayfayı yine iter, burası geri çeker ve sayfa titrer. Bu yüzden atalet sönene kadar kapalı
+    // kalır; duraklarda sayfayı zaten burası sürdüğü için ziyaretçi bunu fark etmez.
+    let kilit = 0;
+    const kilitAc = () => { clearTimeout(kilit); kilit = 0; kok.style.overflow = ''; };
+    const kilitle = () => {
+        clearTimeout(kilit);
+        kok.style.overflow = 'hidden';
+        kilit = setTimeout(function bitir() {
+            if (basilan) kilit = setTimeout(bitir, 200); else kilitAc(); // parmak sürerken açılmaz
+        }, KILIT);
+    };
 
     const kaydir = (y) => { if (y !== sonY) { sonY = y; window.scrollTo({ top: y, behavior: 'instant' }); } };
     const uygula = () => {
@@ -168,7 +184,7 @@ export function duraklariKur(bolum, sahne, goster) {
     };
 
     const basla = (e) => {
-        tut = null;
+        tut = null; akiyor = false;
         cancelAnimationFrame(serbest); serbest = 0;
         if (basilan || e.touches.length > 1 || kisa.matches || kaydirici.programli || menuAcik()) {
             if (cek) { const h = Math.round(cek.hx); cek = null; gidilsin(h); }
@@ -254,7 +270,10 @@ export function duraklariKur(bolum, sahne, goster) {
             gidilsin(h);
             return;
         }
-        if (b.dis) { if (hedef === null) otur(); return; }
+        if (b.dis) { // tarayıcının sürdüğü parmak durakların arasında bıraktı: ataleti oturmayla çekişmesin
+            if (hedef === null) { otur(); if (hedef !== null && !fare) kilitle(); }
+            return;
+        }
         if (b.gec && !iptal) sirayaKoy(b.gec);
         else { sira = 0; otur(); } // dokunup bırakmak sıradakileri siler
     };
@@ -268,12 +287,13 @@ export function duraklariKur(bolum, sahne, goster) {
         const ic = !kisa.matches && s < SON + 0.05;
         if (ic === icinde || (basilan && !basilan.dis)) return; // parmak sürerken sahibi değişmez
         icinde = ic;
+        if (!ic) kilitAc();
         kok.classList.toggle('durakli', ic);
         window[ic ? 'addEventListener' : 'removeEventListener']('touchmove', oynat, { passive: false });
     };
     // Sayfa iki durak arasında asılı kalmasın: en yakın durağa oturur
     const otur = () => {
-        clearTimeout(bekle);
+        clearTimeout(bekle); akiyor = false;
         const s = yer();
         if (kisa.matches || hedef !== null || cek || basilan || serbest || kaydirici.programli || s > SON - 0.02 || durakta(s)) return;
         gidilsin(Math.round(s));
@@ -283,6 +303,7 @@ export function duraklariKur(bolum, sahne, goster) {
         if (tut) {
             const an = performance.now(); const fark = Math.abs(window.scrollY - tut.y);
             if (kaydirici.programli || an > tut.bitis || fark > boy * 0.5) tut = null;
+            else if (!fare && fark > 0.6 && ++tut.kez > EN_COK_DUZELTME) { tut = null; akiyor = true; kilitAc(); }
             else if (fark > 0.6) { tut.bitis = Math.max(tut.bitis, an + 200); window.scrollTo({ top: tut.y, behavior: 'instant' }); return; }
         }
         const s = yer(); const o = onceki; onceki = s;
@@ -290,18 +311,15 @@ export function duraklariKur(bolum, sahne, goster) {
         disHiz = o === null ? 0 : ((s - o) * 1000) / sikistir(an - disAn, 8, 200); disAn = an;
         sinifla(s);
         clearTimeout(bekle); bekle = setTimeout(otur, fare ? 260 : 160);
-        if (o === null || kisa.matches || basilan || serbest || kaydirici.programli) return;
+        if (o === null || akiyor || kisa.matches || basilan || serbest || kaydirici.programli) return;
         // Aşağıdan ataletle geliniyor: Çalışmalar'ın başını geçmeden karşılanır ve aynı hızla süzülüp orada durur.
         // Geçmesi beklenseydi sayfa önce taşar, sonra geri sekerdi.
         if (s < o && o > SON && s > SON - 1.2 && s - SON < -disHiz * 0.12) {
             const hiz = disHiz;
             if (fare) { akis.harcandi = true; }
-            else { // parmağın ataletini keser: kaydırılamayan sayfada tarayıcı kaymayı bırakır
-                kok.style.overflow = 'hidden';
-                setTimeout(() => { kok.style.overflow = ''; }, 60);
-            }
             sinifla(SON);
-            tut = { y: yeri(SON), bitis: an + 900 };
+            if (!fare) kilitle();
+            tut = { y: yeri(SON), bitis: an + 900, kez: 0 };
             gidilsin(SON);
             const sinir = Math.min(EN_HIZLI, Math.abs(SON - x) * OTURMA);
             v = sikistir(hiz, -sinir, sinir);
@@ -381,7 +399,7 @@ export function duraklariKur(bolum, sahne, goster) {
     }
     return () => {
         dur(); cancelAnimationFrame(serbest); clearTimeout(bekle); clearTimeout(siraZaman); ro.disconnect();
-        kok.classList.remove('durakli'); kok.style.overflow = '';
+        kok.classList.remove('durakli'); kilitAc();
         window.removeEventListener('resize', yenile);
         window.removeEventListener('scroll', kaydi);
         window.removeEventListener('touchstart', basla);
