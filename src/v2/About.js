@@ -55,6 +55,7 @@ const sinif = (i, durum) => (i === durum ? 'perde--aktif' : i < durum ? 'perde--
 const About = () => {
     const kok = useRef(null);
     const kare = useRef(0);
+    const suruluyor = useRef(false); // telefonda konumu parmak hareketi veriyor (duraklar.js), kaydırma değil
     const [durum, setDurum] = useState(azaltildi ? 0 : -1);
 
     useEffect(() => {
@@ -62,10 +63,12 @@ const About = () => {
         let raf = 0;
         const olc = () => {
             raf = 0;
+            if (suruluyor.current) return;
             const r = kok.current.getBoundingClientRect();
             const vh = kok.current.querySelector('.hak-sahne').offsetHeight;
             const p = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - vh)));
-            const x = durakKonumu(p * EKRAN);
+            let x = durakKonumu(p * EKRAN);
+            if (Math.abs(x - Math.round(x)) < 0.004) x = Math.round(x); // piksel yuvarlaması durakta oynatmasın
             kare.current = durakli ? x : kareBul(p);
             const yeni = durakli ? durakMetni(x) : durumBul(p);
             setDurum((d) => (d === yeni ? d : yeni));
@@ -83,7 +86,13 @@ const About = () => {
 
     useEffect(() => {
         if (!durakli) return undefined;
-        return duraklariKur(kok.current, kok.current.querySelector('.hak-sahne'));
+        return duraklariKur(kok.current, kok.current.querySelector('.hak-sahne'), (x) => {
+            suruluyor.current = x !== null;
+            if (x === null) return;
+            kare.current = Math.max(0, Math.min(5, x));
+            const yeni = durakMetni(x);
+            setDurum((d) => (d === yeni ? d : yeni));
+        });
     }, []);
 
     const basladi = durum >= 0;

@@ -6,41 +6,60 @@ import { durakKonumu, sahneKonumu } from './tempo';
 //
 // Parmak yalnızca hedefi gösterir, sayfayı tek bir hareket taşır: yavaş kaydırmada parmağa yapışık gider, hızlı
 // kaydırmada seyir hızını aşmaz. Parmak kalkınca aynı hareket sürer, bu yüzden ne sıçrar ne duraksar.
+// Sarmal konumunu buradan ondalıklı alır, sayfanın kaydırmasından değil: Safari kaydırmayı tam piksele yuvarlar ve
+// durmaya yakın bu basamaklar görünür. Başlıklar arasında (1-4) sahne ekrana yapışıktır, sayfa hiç kaydırılmaz;
+// kaydırma konumu parmak kalkınca bir kez hedef durağa alınır.
 // Bölümün dışında kaydırma tamamen tarayıcınındır. Konumlar durak birimiyledir (tempo.js), hızlar durak/saniye.
-const SEYIR = 1.55; // en yüksek hız
-const SAKIN = 0.85; // parmak yavaşken bırakılınca: birden hızlanmaz
-const YAVASLAMA = 0.5; // durağa bu kadar kala hız düşmeye başlar
+const SEYIR = 1.3; // en yüksek hız
+const SAKIN = 0.8; // parmak yavaşken bırakılınca: birden hızlanmaz
+const YAVASLAMA = 0.6; // durağa bu kadar kala hız düşmeye başlar
 const SON = 5;
 // Parmağın bir ekran boyu kaç durak eder. Uçlarda sayfa da kaydığı için parmakla aynı hızda gider.
 const kazanc = (x) => (x < 1 ? 1 : x > 4 ? 0.83 : 1.35);
 
 const sikistir = (v, a, b) => Math.max(a, Math.min(b, v));
 
-export function duraklariKur(bolum, sahne) {
+// goster(x): hareket sürerken her karede konum; hareket bitince goster(null)
+export function duraklariKur(bolum, sahne, goster) {
     let boy = 1; let bas = 0;
     const olc = () => { boy = sahne.offsetHeight || 1; bas = bolum.getBoundingClientRect().top + window.scrollY; };
-    const yer = () => durakKonumu((window.scrollY - bas) / boy);
-    const git = (x) => window.scrollTo({ top: bas + sahneKonumu(x) * boy, behavior: 'instant' });
+    // Her okumada yeniden ölçülür: yazı tipleri ve görseller geldikçe bölümün sayfadaki yeri değişir
+    const yer = () => {
+        olc();
+        const s = durakKonumu((window.scrollY - bas) / boy);
+        return Math.abs(s - Math.round(s)) < 0.004 ? Math.round(s) : s; // About.js ile aynı: piksel yuvarlaması
+    };
     const durakta = (x) => Math.abs(x - Math.round(x)) < 0.02;
 
     // Hareket: x konum, v hız. hedef: gidilen durak ya da parmağın gösterdiği yer.
     let raf = 0; let hedef = null; let x = 0; let v = 0; let t0 = 0; let seyir = SEYIR;
     let basilan = null; // ekrandaki parmak
     let d = null; // parmak sahneyi sürüyorsa: { kok, alt, ust, y0, x0, iz }
-    const dur = () => { cancelAnimationFrame(raf); raf = 0; hedef = null; v = 0; };
+    let sonY = null;
+    const git = () => {
+        goster(x);
+        let s = x;
+        if (x > 1 && x < 4) {
+            if (d && sonY !== null) return;
+            s = d ? Math.round(x) : sikistir(Math.round(hedef), 1, 4);
+        }
+        const y = Math.round(bas + sahneKonumu(s) * boy);
+        if (y !== sonY) { sonY = y; window.scrollTo({ top: y, behavior: 'instant' }); }
+    };
+    const dur = () => { cancelAnimationFrame(raf); raf = 0; hedef = null; v = 0; sonY = null; goster(null); };
     const kare = (t) => {
         if (kaydirici.programli) { dur(); return; } // menüden bir yere gidiliyor
         const dt = sikistir((t - t0) / 1000, 0.004, 0.034); t0 = t;
         const kalan = hedef - x; const uzak = Math.abs(kalan);
         const istenen = d
             ? sikistir(kalan * 20, -SEYIR, SEYIR)
-            : Math.sign(kalan) * seyir * Math.min(1, (uzak / YAVASLAMA) ** 0.6);
-        const ivme = (d ? 30 : 4 + (11 - 4) * ((seyir - SAKIN) / (SEYIR - SAKIN))) * dt;
+            : Math.sign(kalan) * seyir * Math.min(1, Math.sqrt(uzak / YAVASLAMA));
+        const ivme = (d ? 30 : 4 + (7 - 4) * ((seyir - SAKIN) / (SEYIR - SAKIN))) * dt;
         v += sikistir(istenen - v, -ivme, ivme);
         const adim = v * dt;
-        if (!d && (uzak < 0.0015 || (adim * kalan > 0 && Math.abs(adim) >= uzak))) { git(hedef); dur(); return; }
+        if (!d && (uzak < 0.0015 || (adim * kalan > 0 && Math.abs(adim) >= uzak))) { x = hedef; git(); dur(); return; }
         x += adim;
-        git(x);
+        git();
         raf = requestAnimationFrame(kare);
     };
     const yonel = (h) => {
@@ -50,10 +69,11 @@ export function duraklariKur(bolum, sahne) {
         raf = requestAnimationFrame(kare);
     };
 
+    const ortada = (h) => (h > 0 && h < SON) || (x > 1 && x < 4);
     const basla = (e) => {
         if (e.touches.length > 1 || kaydirici.programli || e.target.closest?.('header')) { d = null; basilan = null; return; }
         const suzulen = hedef;
-        if (suzulen === null) { olc(); x = yer(); }
+        if (suzulen === null) x = yer();
         const p = e.touches[0];
         // Süzülürken dokunmak hareketi kesmez: parmak kıpırdamazsa aynı durağa, kaydırırsa bir sonrakine gider
         const kok = suzulen === null ? x : suzulen;
@@ -65,12 +85,15 @@ export function duraklariKur(bolum, sahne) {
         if (e.touches.length > 1) { basilan = null; d = null; if (hedef !== null) yonel(Math.round(hedef)); return; }
         const p = e.touches[0];
         if (!d) {
-            if (basilan.dis) return;
+            if (basilan.dis) { if (basilan.tut && e.cancelable) e.preventDefault(); return; }
             const dx = Math.abs(p.clientX - basilan.px); const dy = basilan.py - p.clientY;
-            if (Math.max(dx, Math.abs(dy)) < 3) { if (basilan.suzulen > 0 && basilan.suzulen < SON && e.cancelable) e.preventDefault(); return; }
+            if (Math.max(dx, Math.abs(dy)) < 3) { if (basilan.suzulen !== null && ortada(basilan.suzulen) && e.cancelable) e.preventDefault(); return; }
             const { kok, suzulen } = basilan;
             // Bölümün eşiğinde de içeri doğru kaydırma buradan yönetilir: tarayıcının ataleti ilk durağı aşmasın
             const icinde = dy > 0 ? kok > -0.15 && kok < SON - 0.02 : kok > 0.02 && kok < SON + 0.15;
+            if (!icinde && suzulen !== null && x > 1 && x < 4) { // iki durak birden istendi: önce yoldaki bitsin
+                basilan.dis = true; basilan.tut = true; if (e.cancelable) e.preventDefault(); return;
+            }
             if (!icinde || !e.cancelable) { basilan.dis = true; dur(); return; } // bölümden çıkıyor: tarayıcı sürer
             if (dx > Math.abs(dy)) { basilan.dis = true; return; }
             const k = durakta(kok) ? Math.round(kok) : kok;
@@ -113,14 +136,22 @@ export function duraklariKur(bolum, sahne) {
     };
 
     // Dışarıdan ataletle gelen kaydırma ilk durakta karşılanır (yukarıdan: ilk başlık, aşağıdan: kısa bilgiler)
-    let onceki = null;
+    let onceki = null; let sonYon = 1; let bekle = 0;
+    // Kaydırmayı yine de tarayıcı yaptıysa (telefon yoğunken, ekran okuyucu, klavye) sayfa iki durak arasında asılı kalmasın
+    const otur = () => {
+        const s = yer();
+        if (hedef !== null || basilan || kaydirici.programli || s < 0.06 || s > SON - 0.06 || durakta(s)) return;
+        disHiz = 0;
+        karsila(sonYon > 0 ? Math.ceil(s) : Math.floor(s));
+    };
     const kaydi = () => {
-        if (boy === 1) olc();
         const s = yer(); const o = onceki; onceki = s;
         const an = performance.now();
         if (o !== null) disHiz = ((s - o) * 1000) / sikistir(an - disAn, 8, 200);
         disAn = an;
-        dinle(s > -0.6 && s < SON + 0.6);
+        if (o !== null && s !== o) sonYon = Math.sign(s - o);
+        clearTimeout(bekle); if (hedef === null) bekle = setTimeout(otur, 140);
+        dinle(s > -1.2 && s < SON + 1.2);
         if (o === null || hedef !== null || basilan || kaydirici.programli || Math.abs(s - o) > 1.5) return;
         if (s <= 0.02 || s >= SON - 0.02 || durakta(s)) return;
         if (s > o && s > 0.06 && o < 1) karsila(1);
@@ -139,12 +170,10 @@ export function duraklariKur(bolum, sahne) {
         window[f]('touchcancel', birak, { passive: true });
         if (!ac) { d = null; basilan = null; }
     };
-    olc();
+    kaydi();
     window.addEventListener('scroll', kaydi, { passive: true });
-    window.addEventListener('resize', olc);
     return () => {
-        dur(); dinle(false);
+        dur(); dinle(false); clearTimeout(bekle);
         window.removeEventListener('scroll', kaydi);
-        window.removeEventListener('resize', olc);
     };
 }

@@ -21,14 +21,14 @@ function kur(tuval, bolum, kare, kareSec, durakli) {
     let simdi = kare.current;
     let fx = 0; let fy = 0; let hx = 0; let hy = 0;
     let sonCizim = ''; let ortulu = false;
-    let raf = 0; let gorunur = false; let t0 = 0;
+    let raf = 0; let gorunur = false; let t0 = 0; let hazir = false; let durgun = 0;
 
     const boyutla = () => {
         const w = tuval.clientWidth; const h = tuval.clientHeight;
         if (!w || !h) return;
         const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(EN_COK_PIKSEL / (w * h))) * kalite;
         const yW = Math.round(w * dpr); const yH = Math.round(h * dpr);
-        if (yW !== W || yH !== H) { W = yW; H = yH; tuval.width = W; tuval.height = H; sonCizim = ''; }
+        if (yW !== W || yH !== H) { W = yW; H = yH; tuval.width = W; tuval.height = H; sonCizim = ''; if (hazir) cizer.ciz(kareSec(simdi), W, H, fx, fy); } // boyutlanan tuval silinir: aynı anda yeniden çizilir
         const m = w < h ? MERCEK.dikey : MERCEK.yatay;
         const gh = h * Math.max(w / (h * m.oran), 1); const gw = gh * m.oran; // "cover"
         bolum.style.setProperty('--mx', `${(w - gw) / 2 + gw * m.x}px`);
@@ -39,7 +39,7 @@ function kur(tuval, bolum, kare, kareSec, durakli) {
     // Yetişemeyen ekran kartında çözünürlük kademe kademe iner. İndirmek işe yaramıyorsa (ör. telefonun
     // düşük güç kipi ekranı zaten 30 kareye sabitler) geri alınır ve bir daha denenmez.
     let olcum = []; let oncekiOrta = 0; let ayarBitti = false;
-    let boyutBekliyor = false; // tuval yalnızca sarmal dururken yeniden boyutlanır, hareketin ortasında takılmaz
+    let boyutBekliyor = false; // tuval hareketin ortasında yeniden boyutlanmaz: masaüstünde durunca, telefonda ekrandan çıkınca
     const yukuOlc = (ara) => {
         if (ayarBitti || boyutBekliyor || ara > 200) return;
         olcum.push(ara);
@@ -63,7 +63,7 @@ function kur(tuval, bolum, kare, kareSec, durakli) {
         const gecen = t - t0; t0 = t;
         const dt = Math.min(0.05, gecen / 1000 || 0.016);
         const fark = kare.current - simdi;
-        let adim = fark * (1 - Math.exp(-dt * (durakli ? 22 : 14)));
+        let adim = fark * (1 - Math.exp(-dt * (durakli ? 18 : 14)));
         if (durakli) { const sinir = Math.max(EN_HIZLI, Math.abs(fark) * 3) * dt; adim = Math.max(-sinir, Math.min(sinir, adim)); }
         simdi = Math.abs(fark) < (durakli ? 0.0002 : 0.004) ? kare.current : simdi + adim;
         const f = kareSec(simdi);
@@ -73,8 +73,11 @@ function kur(tuval, bolum, kare, kareSec, durakli) {
             cizer.ciz(f, W, H, fx, fy);
             if (sonCizim) yukuOlc(gecen);
             sonCizim = im;
-        } else if (boyutBekliyor) { boyutBekliyor = false; boyutla(); }
-        ortuluYap(f >= ORTULU[0] && f <= ORTULU[1]);
+            durgun = 0;
+        } else if (boyutBekliyor && !durakli) { boyutBekliyor = false; boyutla(); }
+        durgun += gecen;
+        const orter = f >= ORTULU[0] && f <= ORTULU[1];
+        if (!orter || !durakli || durgun > 500) ortuluYap(orter); // telefonda durduktan sonra: tam dururken takılmasın
         if (gorunur) raf = requestAnimationFrame(dongu);
     };
 
@@ -89,11 +92,25 @@ function kur(tuval, bolum, kare, kareSec, durakli) {
     const ro = new ResizeObserver(boyutla);
     ro.observe(tuval);
     boyutla();
-    if (W) cizer.ciz(kareSec(simdi), W, H); // ilk çizimin hazırlığı şimdi yapılır, kaydırırken takılmaz
+    if (W) {
+        cizer.ciz(kareSec(simdi), W, H); // ilk çizimin hazırlığı şimdi yapılır, kaydırırken takılmaz
+        if (durakli) {
+            // Telefonun gücü baştan, sahne ekranda değilken ölçülür; çözünürlük sonradan gözün önünde değişmez
+            const { gl } = cizer; const nokta = new Uint8Array(4);
+            const bitir = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, nokta);
+            bitir();
+            const once = performance.now();
+            cizer.ciz(kareSec(1.5), W, H); bitir();
+            const ms = performance.now() - once;
+            if (ms > 11) { kalite = Math.max(0.5, Math.sqrt(11 / ms)); boyutla(); }
+            cizer.ciz(kareSec(simdi), W, H);
+        }
+        hazir = true;
+    }
     const io = new IntersectionObserver(([g]) => {
         gorunur = g.isIntersecting;
         if (gorunur && !raf) { t0 = performance.now(); raf = requestAnimationFrame(dongu); }
-        if (!gorunur) { cancelAnimationFrame(raf); raf = 0; ortuluYap(false); }
+        if (!gorunur) { cancelAnimationFrame(raf); raf = 0; ortuluYap(false); if (boyutBekliyor) { boyutBekliyor = false; boyutla(); } }
     }, { rootMargin: '10% 0px' });
     io.observe(bolum);
 
