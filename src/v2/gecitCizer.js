@@ -205,18 +205,20 @@ export const sahne = (an, dikey) => {
         const bek = h === k ? b : (h < k ? 1 : 0);
         let ri = 0.36 + 0.08 * bek + (son && h === 2 ? (dikey ? 1.8 : 1.12) : 4.3) * ac;
         if (h === 2) ri += 3.6 * cx;
-        let gizli = h < k;
+        let gizli = h < k; let golgede = 1;
         if (gx < 1) {
             const bas = [0, 0.3, 0.42][h];
             const oran = h ? 1.12 + ([1, 0.476, 0.312][h] - 1.12) * yumusak(sik((gx - bas) / (1 - bas))) : 1;
             gizli = h > 0 && oran >= 1;
+            // Arkadaki halka öndekinin gölgesinde belirir, öne geldikçe aydınlanır (yoksa kenarında kopuk parça gibi durur)
+            golgede = 0.3 + 0.7 * yumusak(sik((1 - oran) / 0.42));
             ri = Math.min(8, gor * oran * (5.9 + h * ARALIK));
         }
         const t = sik(0.6 * ilerleme + 0.4 * h, 0, 2);
         return {
             ri, gizli, z: -h * ARALIK, yon: h % 2 ? -1 : 1,
             aci: h * 0.9 + 0.1 * bek + 1.15 * ac + (h === 2 ? 0.8 * cx : 0) - 1.5 * (1 - ge),
-            renk: Math.exp(ara(t, [Math.log(0.52), Math.log(0.15), Math.log(0.045)])),
+            renk: Math.exp(ara(t, [Math.log(0.52), Math.log(0.15), Math.log(0.045)])) * (h ? golgede : 1),
             metal: ara(t, [0.15, 0.35, 0.5]), puruz: ara(t, [0.5, 0.45, 0.42]),
             dolgu: 620 * Math.max(0, 1 - t / 1.5) ** 1.3,
         };

@@ -1,6 +1,6 @@
 import { araDurum } from './gecitCizer';
 
-// Telefonda Hakkımda'nın temposu. Konum "durak" birimiyle ölçülür: 0 üstteki sayfa, 1-3 başlıklar,
+// Telefonda Hakkımda'nın temposu. Konum "durak" birimiyle ölçülür: -1 Yetenekler, 0 araç duvarı, 1-3 başlıklar,
 // 4 kısa bilgiler, 5 Çalışmalar. İki durak arası her zaman 1'dir.
 
 // Durakların bölüm başından uzaklığı, sahne boyu cinsinden

@@ -13,6 +13,7 @@ import { durakKonumu, sahneKonumu } from './tempo';
 const SEYIR = 1.3; // en yüksek hız
 const SAKIN = 0.8; // parmak yavaşken bırakılınca: birden hızlanmaz
 const YAVASLAMA = 0.6; // durağa bu kadar kala hız düşmeye başlar
+const ILK = -1; // Yetenekler'in sonu; 0: araç duvarı
 const SON = 5;
 // Parmağın bir ekran boyu kaç durak eder. Uçlarda sayfa da kaydığı için parmakla aynı hızda gider.
 const kazanc = (x) => (x < 1 ? 1 : x > 4 ? 0.83 : 1.35);
@@ -36,6 +37,8 @@ export function duraklariKur(bolum, sahne, goster) {
     let basilan = null; // ekrandaki parmak
     let d = null; // parmak sahneyi sürüyorsa: { kok, alt, ust, y0, x0, iz }
     let sonY = null;
+    // Dışarıdan ataletle gelindiyse tarayıcının kayması varıştan sonra da sürebilir: sayfa bitene kadar durakta tutulur
+    let atalet = false; let tut = null; // { y, bitis }
     const git = () => {
         goster(x);
         let s = x;
@@ -46,7 +49,7 @@ export function duraklariKur(bolum, sahne, goster) {
         const y = Math.round(bas + sahneKonumu(s) * boy);
         if (y !== sonY) { sonY = y; window.scrollTo({ top: y, behavior: 'instant' }); }
     };
-    const dur = () => { cancelAnimationFrame(raf); raf = 0; hedef = null; v = 0; sonY = null; goster(null); };
+    const dur = () => { cancelAnimationFrame(raf); raf = 0; hedef = null; v = 0; sonY = null; atalet = false; goster(null); };
     const kare = (t) => {
         if (kaydirici.programli) { dur(); return; } // menüden bir yere gidiliyor
         const dt = sikistir((t - t0) / 1000, 0.004, 0.034); t0 = t;
@@ -57,7 +60,11 @@ export function duraklariKur(bolum, sahne, goster) {
         const ivme = (d ? 30 : 4 + (7 - 4) * ((seyir - SAKIN) / (SEYIR - SAKIN))) * dt;
         v += sikistir(istenen - v, -ivme, ivme);
         const adim = v * dt;
-        if (!d && (uzak < 0.0015 || (adim * kalan > 0 && Math.abs(adim) >= uzak))) { x = hedef; git(); dur(); return; }
+        if (!d && (uzak < 0.0015 || (adim * kalan > 0 && Math.abs(adim) >= uzak))) {
+            x = hedef; git();
+            if (atalet) tut = { y: Math.round(bas + sahneKonumu(x) * boy), bitis: t + 900 };
+            dur(); return;
+        }
         x += adim;
         git();
         raf = requestAnimationFrame(kare);
@@ -69,8 +76,9 @@ export function duraklariKur(bolum, sahne, goster) {
         raf = requestAnimationFrame(kare);
     };
 
-    const ortada = (h) => (h > 0 && h < SON) || (x > 1 && x < 4);
+    const ortada = (h) => (h > ILK && h < SON) || (x > 1 && x < 4);
     const basla = (e) => {
+        tut = null; atalet = false;
         if (e.touches.length > 1 || kaydirici.programli || e.target.closest?.('header')) { d = null; basilan = null; return; }
         const suzulen = hedef;
         if (suzulen === null) x = yer();
@@ -90,15 +98,15 @@ export function duraklariKur(bolum, sahne, goster) {
             if (Math.max(dx, Math.abs(dy)) < 3) { if (basilan.suzulen !== null && ortada(basilan.suzulen) && e.cancelable) e.preventDefault(); return; }
             const { kok, suzulen } = basilan;
             // Bölümün eşiğinde de içeri doğru kaydırma buradan yönetilir: tarayıcının ataleti ilk durağı aşmasın
-            const icinde = dy > 0 ? kok > -0.15 && kok < SON - 0.02 : kok > 0.02 && kok < SON + 0.15;
+            const icinde = dy > 0 ? kok > ILK - 0.15 && kok < SON - 0.02 : kok > ILK + 0.02 && kok < SON + 0.15;
             if (!icinde && suzulen !== null && x > 1 && x < 4) { // iki durak birden istendi: önce yoldaki bitsin
                 basilan.dis = true; basilan.tut = true; if (e.cancelable) e.preventDefault(); return;
             }
             if (!icinde || !e.cancelable) { basilan.dis = true; dur(); return; } // bölümden çıkıyor: tarayıcı sürer
             if (dx > Math.abs(dy)) { basilan.dis = true; return; }
             const k = durakta(kok) ? Math.round(kok) : kok;
-            const alt = sikistir(Math.ceil(k) - 1, kok > SON ? SON - 1 : 0, SON - 1);
-            const ust = sikistir(Math.floor(k) + 1, 1, SON);
+            const alt = sikistir(Math.ceil(k) - 1, kok > SON ? SON - 1 : ILK, SON - 1);
+            const ust = sikistir(Math.floor(k) + 1, ILK + 1, SON);
             // Süzülürken aynı yöne kaydırmak seyri bozmaz; ters yöne kaydırmak bulunulan yerden geri çeker
             const ters = suzulen !== null && Math.sign(dy) !== Math.sign(suzulen - x);
             d = { kok: k, alt: Math.min(alt, kok), ust: Math.max(ust, kok), y0: p.clientY, x0: ters ? x : kok, iz: [] };
@@ -122,41 +130,48 @@ export function duraklariKur(bolum, sahne, goster) {
         // Vazgeçip geri iten parmak, çıktığı durağa döner
         else if (kokDurak && b.suzulen === null && Math.abs(yol) > 0.02 && Math.sign(yol) !== yon) h = s.kok;
         else h = yon > 0 ? s.ust : s.alt;
-        if (h === null) h = hedef > 0.06 && hedef < SON - 0.06 ? Math.round(hedef) : hedef; // eşikteyse olduğu yerde kalsın
+        if (h === null) h = hedef > ILK + 0.06 && hedef < SON - 0.06 ? Math.round(hedef) : hedef; // eşikteyse olduğu yerde kalsın
         seyir = sikistir(Math.max(Math.abs(v), (Math.abs(hiz) * 1000) / boy), SAKIN, SEYIR);
         yonel(h);
     };
     // Dışarıdan parmakla girilip arada bırakıldı: gidilen yöndeki durağa otur
     let disHiz = 0; let disAn = 0; // tarayıcının kaydırma hızı
-    const karsila = (h) => { v = sikistir(disHiz, -SEYIR, SEYIR); seyir = Math.max(SAKIN, Math.abs(v)); yonel(h); };
+    const karsila = (h) => { v = sikistir(disHiz, -SEYIR, SEYIR); seyir = Math.max(SAKIN, Math.abs(v)); atalet = true; yonel(h); };
+    // Yetenekler'den gelen her zaman duvarda durur: telefon yoğunken tek adımda onu biraz geçmiş olsa bile
+    const asagi = (s, once) => (once < ILK + 0.9 && s < 0.3 ? 0 : Math.ceil(s));
     const disaridan = (once) => {
         const s = yer();
-        if (Math.abs(s - once) < 0.02 || s < 0.06 || s > SON - 0.06 || durakta(s)) return;
-        karsila(s > once ? Math.ceil(s) : Math.floor(s));
+        if (Math.abs(s - once) < 0.02 || s < ILK + 0.06 || s > SON - 0.06 || durakta(s)) return;
+        karsila(s > once ? asagi(s, once) : Math.floor(s));
     };
 
-    // Dışarıdan ataletle gelen kaydırma ilk durakta karşılanır (yukarıdan: ilk başlık, aşağıdan: kısa bilgiler)
+    // Dışarıdan ataletle gelen kaydırma ilk durakta karşılanır (yukarıdan: araç duvarı, aşağıdan: kısa bilgiler)
     let onceki = null; let sonYon = 1; let bekle = 0;
     // Kaydırmayı yine de tarayıcı yaptıysa (telefon yoğunken, ekran okuyucu, klavye) sayfa iki durak arasında asılı kalmasın
     const otur = () => {
         const s = yer();
-        if (hedef !== null || basilan || kaydirici.programli || s < 0.06 || s > SON - 0.06 || durakta(s)) return;
+        if (hedef !== null || basilan || kaydirici.programli || s < ILK + 0.06 || s > SON - 0.06 || durakta(s)) return;
         disHiz = 0;
         // Ufak kayma (ör. telefon çevrilince) aynı durağa döner, fazlası gidilen yöndekine
         const yakin = Math.round(s);
         karsila(Math.abs(s - yakin) < 0.15 ? yakin : sonYon > 0 ? Math.ceil(s) : Math.floor(s));
     };
     const kaydi = () => {
+        if (tut) {
+            const fark = Math.abs(window.scrollY - tut.y);
+            if (kaydirici.programli || performance.now() > tut.bitis || fark > boy * 0.4) tut = null;
+            else if (fark > 0.6) { window.scrollTo({ top: tut.y, behavior: 'instant' }); return; }
+        }
         const s = yer(); const o = onceki; onceki = s;
         const an = performance.now();
         if (o !== null) disHiz = ((s - o) * 1000) / sikistir(an - disAn, 8, 200);
         disAn = an;
         if (o !== null && s !== o) sonYon = Math.sign(s - o);
         clearTimeout(bekle); if (hedef === null) bekle = setTimeout(otur, 140);
-        dinle(s > -1.2 && s < SON + 1.2);
+        dinle(s > ILK - 1.2 && s < SON + 1.2);
         if (o === null || hedef !== null || basilan || kaydirici.programli || Math.abs(s - o) > 1.5) return;
-        if (s <= 0.02 || s >= SON - 0.02 || durakta(s)) return;
-        if (s > o && s > 0.06 && o < 1) karsila(1);
+        if (s <= ILK + 0.02 || s >= SON - 0.02 || durakta(s)) return;
+        if (s > o && s > ILK + 0.04 && o < ILK + 1) karsila(asagi(s, o));
         else if (s < o && s < SON - 0.06 && o > SON - 1) karsila(SON - 1);
     };
 

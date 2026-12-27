@@ -421,12 +421,27 @@ main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index:
 }
 
 /* ---------- Kayan şeritler ---------- */
-.seritler { padding: clamp(3rem, 7vw, 5.5rem) 0; overflow: hidden; }
+/* Araç duvarı: bir ekran boyu gelir, bıçaklar kapanırken bir ekran boyu daha yerinde durur */
+.seritler { position: relative; height: 200vh; overflow: clip; }
+.seritler-sahne {
+    position: sticky; top: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column;
+    padding: clamp(5.4rem, 12vh, 7rem) 0 1.6rem;
+}
+@supports (height: 100svh) { .seritler-sahne { padding-bottom: calc(1.6rem + 100vh - 100svh); } }
+.seritler-etiket { margin-left: var(--kenar); }
+.duvar {
+    flex: 1; min-height: 0; margin-top: .8rem; display: flex; flex-direction: column; justify-content: space-between;
+    transform-origin: 59% 36%; /* bıçakların ortası */
+}
 .serit {
     font-family: var(--f-genis); font-weight: 800; font-stretch: 125%;
-    font-size: clamp(2.4rem, 6.6vw, 6.2rem); line-height: 1.08;
+    font-size: min(9.4vw, 12vh); line-height: 1.08;
     text-transform: uppercase; letter-spacing: -0.015em;
     white-space: nowrap; user-select: none;
+}
+@media (orientation: portrait) {
+    .serit { font-size: min(15.6vw, 9vh); }
+    .duvar { transform-origin: 50% 30%; }
 }
 .serit-ic { display: inline-flex; will-change: transform; }
 .serit-grup { display: inline-flex; }
@@ -442,7 +457,7 @@ main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index:
 .hakkimda {
     height: 700vh; overflow: clip;
     /* İlk ekranda üstteki sayfa, son ekranda Çalışmalar bu sahnenin altından geçer; açıklığın içinden görünürler */
-    margin: -100vh 0; pointer-events: none;
+    margin: -200vh 0 -100vh; pointer-events: none; /* üstte 200: araç duvarının tamamı */
 }
 main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de önünde */
 .hak-hedef { position: absolute; top: 100vh; height: 500vh; width: 1px; }
@@ -517,6 +532,9 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
 /* Kısa ekran (yatay telefon) ve "hareketi azalt": film yok, metinler tek görselin altında sırayla */
 @media (max-height: 540px), (prefers-reduced-motion: reduce) {
     .hakkimda { height: auto; margin: 0; }
+    .seritler, .seritler-sahne { height: auto; position: relative; }
+    .seritler-sahne { padding: 5.8rem 0 3rem; }
+    .duvar { gap: .5rem; }
     .hak-hedef, .hak-renk { top: 0; height: 100%; }
     .hak-sahne {
         position: relative; height: auto; display: grid; gap: 4rem; padding: 45vh var(--kenar) 5rem; background: #0F1012;
@@ -964,7 +982,6 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
 /* Telefon: genel sıkılaştırma. Masaüstü için ayarlı geniş bölüm boşlukları telefonda gereksiz kaydırma
    yaratıyordu. Yalnızca boşluklar ve birkaç yazı boyu küçülür; dokunma alanları 44px'in altına inmez. */
 @media (max-width: 860px) {
-    .seritler { padding: 2.25rem 0; }
 
     .calismalar { padding: 4rem var(--kenar) 3rem; }
     .calismalar-ust { gap: 1rem; }
@@ -996,8 +1013,6 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
    telefon için standart boya (15-16px), büyük başlıklar ve bölüm boşlukları bir kademe küçülür.
    Hiçbir yazı 15px'in, hiçbir dokunma alanı 44px'in altına inmez. */
 @media (max-width: 860px) {
-    .seritler { padding: 1.75rem 0; }
-    .serit { font-size: 2rem; }
 
     .genis-baslik { font-size: 2.15rem; }
     .calismalar { padding: 3.5rem var(--kenar) 2.5rem; }
