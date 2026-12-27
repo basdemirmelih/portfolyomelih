@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Taslak: giriş</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Geist+Mono:wght@400;500&family=Squada+One&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#121316;color:#ECEAE4;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.sahne{position:fixed;inset:0;height:100svh;overflow:hidden;background:#C3C7CD}
+.alt{position:absolute;inset:0;background:#C3C7CD url(tehdit.jpg) 50% 0/cover no-repeat;transform-origin:50% 50%}
+.onaltilik{position:absolute;left:0;top:0;width:0;height:0;color:#15161A;font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;white-space:nowrap}
+.kar{position:absolute;inset:0;background:#C9CDD2}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+header{position:absolute;inset:0 0 auto;height:66px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;transition:color .5s}
+.logo{display:flex;align-items:center;gap:11px;font:400 1.18rem 'Squada One',sans-serif;letter-spacing:.05em}
+.logo b{font:400 1.05rem 'Squada One';width:34px;height:34px;border:1px solid currentColor;border-radius:9px;display:grid;place-items:center;border-color:color-mix(in srgb,currentColor 22%,transparent)}
+s{text-decoration:none;position:relative;display:inline-block}
+s.n::before{content:'.';position:absolute;left:50%;bottom:.7em;line-height:1;transform:translateX(-50%)}
+s.c i{position:absolute;inset:0 0 auto;font-style:normal;text-align:center;line-height:1;clip-path:inset(.78em 0 0 0)}
+.logo>span{line-height:1}
+.menu{width:44px;height:44px;border-radius:50%;border:1px solid color-mix(in srgb,currentColor 22%,transparent);display:grid;place-content:center;gap:5px}
+.menu i{width:16px;height:2px;background:currentColor;display:block}
+.yazi{position:absolute;left:18px;right:18px;bottom:max(22px,env(safe-area-inset-bottom));will-change:transform}
+.yazi p{font:600 1.2rem/1.26 'Archivo',sans-serif;font-stretch:112%;max-width:21em}
+.yazi div{display:flex;gap:30px;margin-top:14px}
+.yazi a{color:inherit;text-decoration:none;font:700 .82rem 'Archivo',sans-serif;font-stretch:125%;text-transform:uppercase;letter-spacing:.01em;padding:10px 0;border-bottom:1px solid currentColor}
+.yazi a+a{color:#8F9095}
+.gor{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<main class="sahne">
+  <h1 class="gor">Melih Başdemir</h1>
+  <div class="alt"></div><div class="kar"></div>
+  <div class="onaltilik" aria-hidden="true"></div>
+  <canvas></canvas>
+  <div class="yazi"><p>Kodun iki tarafındayım:<br>yazan da, kıran da.</p><div><a href="#">Bana ulaşın</a><a href="#">CV’mi indir</a></div></div>
+  <header><span class="logo"><b>MB</b><span>MEL<s class="n">I</s>H BA<s class="c">S<i>Ç</i></s>DEM<s class="n">I</s>R</span></span><span class="menu"><i></i><i></i></span></header>
+</main>
+<script>
+const BOYLAR = [[{"en":1422,"harf":[[-40,"M40 -688H297Q351 -688 392 -669Q432 -650 454 -614Q477 -577 477 -522Q477 -479 464 -448Q451 -416 428 -394Q406 -373 377 -359V-355Q408 -344 433 -326Q458 -308 473 -277Q488 -246 488 -197Q488 -137 462 -92Q436 -48 390 -24Q344 0 285 0H40V-688ZM267 -160Q284 -160 295 -176Q306 -192 306 -224Q306 -239 301 -252Q296 -264 287 -271Q278 -278 267 -278H219V-160H267ZM261 -420Q273 -420 282 -428Q291 -435 296 -449Q300 -463 300 -484Q300 -506 289 -522Q278 -537 261 -537H219V-420H261Z"],[448,"M137 -688H393L530 0H337L323 -101H201L188 0H0L137 -688ZM303 -253 282 -407Q281 -416 280 -431Q278 -446 276 -464Q274 -483 272 -502Q269 -520 267 -535H258Q256 -516 254 -492Q251 -469 248 -446Q246 -424 243 -407L222 -253H303Z"],[968,"M212 11Q184 9 158 3Q119 -6 89 -30Q59 -53 42 -95Q25 -137 25 -204V-214Q25 -221 26 -225H200V-204Q200 -178 205 -165Q210 -152 218 -148Q226 -143 236 -143Q243 -143 248 -145Q253 -147 257 -151Q261 -155 264 -161Q266 -167 267 -175Q268 -183 268 -192Q268 -211 258 -224Q248 -237 232 -247Q215 -257 194 -266Q173 -276 150 -287Q128 -298 107 -314Q86 -329 70 -352Q53 -375 43 -407Q33 -439 33 -483Q33 -543 50 -584Q67 -626 97 -652Q127 -677 164 -689Q202 -701 243 -701Q284 -701 320 -691Q356 -681 383 -659Q410 -637 426 -600Q441 -563 441 -509V-480H269V-492Q269 -509 268 -520Q266 -532 261 -538Q256 -544 244 -544Q234 -544 228 -539Q222 -534 220 -526Q218 -517 218 -505Q218 -484 228 -469Q238 -454 255 -444Q272 -433 293 -424Q314 -414 336 -403Q358 -392 379 -377Q400 -362 417 -340Q434 -318 444 -287Q454 -256 454 -213Q454 -138 428 -88Q403 -38 356 -13Q326 3 288 9L286 27Q294 29 308 37Q321 45 332 62Q342 80 342 113Q342 143 332 162Q323 181 308 192Q294 203 278 207Q262 211 248 211Q225 211 198 206Q172 202 157 195V138H219Q236 138 246 134Q256 130 256 116Q256 101 249 96Q242 92 221 92H203L212 11Z"]]},{"en":2366,"harf":[[-40,"M40 -688H266Q350 -688 396 -652Q442 -615 460 -540Q479 -465 479 -347Q479 -230 460 -153Q440 -76 393 -38Q346 0 262 0H40V-688ZM251 -158Q266 -158 275 -164Q284 -171 288 -186Q291 -200 292 -222Q293 -245 293 -276V-397Q293 -429 292 -454Q291 -478 288 -495Q284 -512 275 -521Q266 -530 251 -530H223V-158H251Z"],[459,"M40 -688H435V-530H223V-428H399V-270H223V-158H440V0H40V-688Z"],[911,"M40 -688H292L329 -445Q332 -425 336 -396Q340 -367 344 -338Q349 -308 352 -285H362Q365 -304 369 -332Q373 -360 377 -390Q381 -419 384 -444L419 -688H665V0H492V-198Q492 -252 494 -297Q496 -342 498 -374Q500 -407 500 -421H491Q489 -409 486 -392Q483 -376 480 -361Q478 -346 476 -336L422 0H283L229 -336Q228 -346 225 -361Q222 -376 220 -392Q217 -409 215 -421H206Q208 -396 210 -358Q211 -321 212 -279Q213 -237 213 -198V0H40V-688Z"],[1606,"M40 -688H223V0H40V-688ZM84 -885H181V-746H84V-885Z"],[1859,"M40 -688H289Q366 -688 409 -660Q452 -632 470 -584Q487 -536 487 -477Q487 -423 476 -376Q465 -328 431 -293L507 0H318L271 -231H223V0H40V-688ZM265 -376Q289 -376 296 -402Q304 -427 304 -459Q304 -481 300 -498Q297 -516 289 -527Q281 -538 265 -538H223V-376H265Z"]]},{"en":2255,"harf":[[-40,"M40 -688H292L329 -445Q332 -425 336 -396Q340 -367 344 -338Q349 -308 352 -285H362Q365 -304 369 -332Q373 -360 377 -390Q381 -419 384 -444L419 -688H665V0H492V-198Q492 -252 494 -297Q496 -342 498 -374Q500 -407 500 -421H491Q489 -409 486 -392Q483 -376 480 -361Q478 -346 476 -336L422 0H283L229 -336Q228 -346 225 -361Q222 -376 220 -392Q217 -409 215 -421H206Q208 -396 210 -358Q211 -321 212 -279Q213 -237 213 -198V0H40V-688Z"],[655,"M40 -688H435V-530H223V-428H399V-270H223V-158H440V0H40V-688Z"],[1107,"M40 -688H223V-158H422V0H40V-688Z"],[1529,"M40 -688H223V0H40V-688ZM84 -885H181V-746H84V-885Z"],[1782,"M40 -688H223V-427H290V-688H473V0H290V-270H223V0H40V-688Z"]]}],[{"en":1766,"harf":[[-56,"M56 -688H408Q461 -688 503 -668Q545 -648 569 -610Q593 -573 593 -521Q593 -474 579 -443Q564 -411 540 -391Q516 -371 486 -359V-355Q519 -345 546 -327Q574 -308 590 -275Q606 -242 606 -190Q606 -133 580 -90Q553 -47 508 -24Q462 0 405 0H56V-688ZM360 -160Q380 -160 392 -176Q405 -192 405 -224Q405 -239 399 -252Q393 -264 383 -271Q373 -278 360 -278H255V-160H360ZM349 -420Q363 -420 373 -428Q383 -435 388 -449Q394 -463 394 -484Q394 -506 381 -522Q368 -537 349 -537H255V-420H349Z"],[565,"M196 -688H452L643 0H431L410 -99H231L211 0H5L196 -688ZM378 -252 351 -385Q349 -396 346 -412Q342 -428 339 -446Q336 -465 332 -483Q328 -502 325 -517H317Q314 -498 309 -475Q305 -451 300 -428Q296 -405 291 -385L264 -252H378Z"],[1202,"M259 10Q229 8 202 2Q152 -7 114 -32Q77 -56 55 -100Q34 -144 34 -212V-219Q34 -225 35 -229H225Q225 -224 225 -220V-211Q225 -183 234 -169Q243 -154 259 -149Q276 -144 296 -144Q306 -144 315 -146Q324 -147 332 -150Q340 -154 346 -159Q352 -165 356 -173Q359 -181 359 -192Q359 -211 346 -223Q332 -235 310 -244Q287 -253 259 -262Q231 -270 201 -280Q171 -290 143 -306Q114 -321 92 -344Q70 -367 56 -401Q43 -435 43 -482Q43 -542 64 -583Q85 -625 121 -651Q157 -677 203 -689Q249 -701 300 -701Q351 -701 396 -689Q440 -678 474 -654Q509 -630 528 -592Q548 -554 548 -499V-478H359V-486Q359 -504 354 -517Q349 -531 338 -539Q326 -547 304 -547Q285 -547 272 -541Q259 -536 253 -526Q247 -517 247 -505Q247 -485 261 -471Q274 -458 297 -448Q319 -439 347 -431Q376 -423 406 -413Q436 -403 464 -388Q492 -374 515 -352Q537 -329 551 -297Q564 -265 564 -220Q564 -140 532 -89Q500 -38 442 -13Q399 6 344 11L341 28Q354 30 371 39Q387 47 399 65Q410 83 410 115Q410 144 399 163Q388 182 372 192Q355 203 337 207Q318 211 303 211Q275 211 243 206Q210 202 192 195V138H274Q292 138 302 134Q313 131 313 116Q313 101 305 96Q298 92 276 92H248L259 10Z"]]},{"en":2894,"harf":[[-56,"M56 -688H316Q416 -688 478 -651Q541 -615 570 -539Q599 -464 599 -346Q599 -229 569 -152Q539 -75 477 -38Q414 0 314 0H56V-688ZM306 -161Q331 -161 349 -169Q366 -178 376 -194Q386 -211 390 -236Q394 -261 394 -294V-386Q394 -420 390 -446Q386 -472 376 -490Q366 -508 349 -517Q331 -527 306 -527H257V-161H306Z"],[570,"M58 -688H547V-527H259V-428H503V-270H259V-161H553V0H58V-688Z"],[1145,"M56 -688H335L384 -445Q387 -429 393 -399Q399 -370 405 -338Q412 -306 416 -279H425Q429 -300 435 -329Q441 -358 447 -389Q453 -419 457 -445L505 -688H775V0H584V-222Q584 -269 586 -313Q587 -357 588 -392Q590 -427 590 -446H581Q579 -430 574 -409Q570 -387 566 -367Q562 -346 558 -332L487 0H336L265 -332Q262 -346 257 -367Q253 -387 249 -409Q245 -430 242 -446H234Q235 -421 237 -383Q238 -345 239 -303Q240 -261 240 -222V0H56V-688Z"],[1966,"M56 -688H257V0H56V-688ZM97 -885H220V-746H97V-885Z"],[2269,"M56 -688H391Q468 -688 515 -659Q562 -629 584 -580Q605 -531 605 -473Q605 -413 585 -364Q564 -314 521 -281L625 0H408L334 -231H257V0H56V-688ZM353 -380Q378 -380 390 -403Q403 -426 403 -459Q403 -481 397 -497Q391 -514 380 -524Q370 -535 353 -535H257V-380H353Z"]]},{"en":2784,"harf":[[-56,"M56 -688H335L384 -445Q387 -429 393 -399Q399 -370 405 -338Q412 -306 416 -279H425Q429 -300 435 -329Q441 -358 447 -389Q453 -419 457 -445L505 -688H775V0H584V-222Q584 -269 586 -313Q587 -357 588 -392Q590 -427 590 -446H581Q579 -430 574 -409Q570 -387 566 -367Q562 -346 558 -332L487 0H336L265 -332Q262 -346 257 -367Q253 -387 249 -409Q245 -430 242 -446H234Q235 -421 237 -383Q238 -345 239 -303Q240 -261 240 -222V0H56V-688Z"],[765,"M58 -688H547V-527H259V-428H503V-270H259V-161H553V0H58V-688Z"],[1340,"M56 -688H257V-167H529V0H56V-688Z"],[1873,"M56 -688H257V0H56V-688ZM97 -885H220V-746H97V-885Z"],[2176,"M56 -688H257V-432H407V-688H608V0H407V-266H257V0H56V-688Z"]]}],[{"en":2148,"harf":[[-74,"M74 -688H532Q584 -688 627 -666Q670 -645 696 -607Q722 -569 722 -519Q722 -469 706 -437Q690 -405 664 -386Q638 -368 607 -359V-355Q643 -347 672 -328Q702 -308 720 -273Q738 -238 738 -183Q738 -128 711 -87Q684 -46 639 -23Q594 0 538 0H74V-688ZM463 -160Q486 -160 500 -176Q514 -192 514 -224Q514 -239 508 -252Q501 -264 490 -271Q478 -278 463 -278H295V-160H463ZM447 -420Q463 -420 474 -428Q485 -435 492 -449Q498 -463 498 -484Q498 -506 483 -522Q468 -537 447 -537H295V-420H447Z"],[694,"M261 -688H518L769 0H535L506 -97H265L236 0H10L261 -688ZM461 -251 428 -361Q424 -373 419 -390Q414 -407 409 -426Q404 -445 399 -464Q394 -482 390 -496H382Q378 -478 372 -455Q365 -432 358 -408Q351 -383 344 -361L311 -251H461Z"],[1462,"M311 9Q280 6 250 2Q189 -9 142 -34Q96 -60 70 -106Q43 -151 43 -220V-226Q43 -229 44 -233H253Q252 -229 252 -226V-219Q252 -189 266 -173Q280 -157 306 -152Q331 -146 363 -146Q375 -146 388 -146Q402 -147 414 -150Q427 -152 438 -157Q448 -162 454 -170Q460 -179 460 -192Q460 -211 443 -222Q426 -233 397 -241Q368 -249 332 -256Q296 -263 257 -272Q218 -282 182 -297Q146 -312 117 -336Q88 -359 71 -394Q54 -430 54 -480Q54 -540 79 -582Q104 -624 148 -650Q191 -676 246 -688Q302 -700 363 -700Q425 -700 480 -688Q534 -675 576 -649Q618 -623 642 -583Q666 -543 667 -488V-476H460V-480Q460 -498 451 -514Q442 -530 422 -540Q403 -550 371 -550Q341 -550 320 -544Q300 -538 290 -528Q280 -517 280 -505Q280 -486 297 -474Q314 -462 343 -454Q372 -446 408 -439Q444 -432 483 -424Q522 -415 558 -401Q594 -387 623 -364Q652 -342 669 -309Q686 -276 686 -228Q686 -143 646 -90Q607 -37 538 -12Q479 9 406 12L403 29Q421 31 440 40Q460 50 473 68Q486 87 486 118Q486 146 474 164Q461 183 442 193Q423 203 402 207Q381 211 364 211Q330 211 292 206Q253 202 231 195V138H336Q354 138 365 135Q376 132 376 116Q376 101 368 96Q360 92 338 92H298L311 9Z"]]},{"en":3484,"harf":[[-74,"M74 -688H372Q490 -688 570 -651Q650 -614 692 -538Q733 -462 733 -344Q733 -227 692 -150Q650 -74 570 -37Q490 0 372 0H74V-688ZM368 -165Q404 -165 430 -175Q457 -185 474 -204Q491 -223 499 -251Q507 -279 507 -314V-374Q507 -409 499 -437Q491 -465 474 -484Q457 -503 430 -513Q404 -523 368 -523H295V-165H368Z"],[694,"M77 -688H672V-523H298V-428H618V-270H298V-165H679V0H77V-688Z"],[1406,"M74 -688H382L445 -446Q449 -433 456 -403Q464 -373 472 -338Q481 -303 488 -273H496Q501 -295 508 -326Q516 -356 524 -388Q532 -420 538 -446L601 -688H898V0H687V-248Q687 -288 688 -330Q688 -373 688 -411Q689 -449 689 -474H681Q678 -454 672 -427Q667 -400 661 -374Q655 -347 649 -327L560 0H395L305 -327Q300 -347 294 -374Q287 -400 282 -427Q277 -454 273 -473H265Q266 -448 267 -410Q268 -372 268 -330Q269 -288 269 -248V0H74V-688Z"],[2368,"M74 -688H295V0H74V-688ZM111 -885H263V-746H111V-885Z"],[2727,"M74 -688H505Q582 -688 634 -657Q685 -626 711 -576Q737 -526 737 -468Q737 -402 706 -350Q675 -299 622 -268L757 0H509L404 -231H295V0H74V-688ZM450 -384Q476 -384 494 -404Q512 -425 512 -459Q512 -480 504 -496Q496 -512 482 -522Q468 -531 450 -531H295V-384H450Z"]]},{"en":3375,"harf":[[-74,"M74 -688H382L445 -446Q449 -433 456 -403Q464 -373 472 -338Q481 -303 488 -273H496Q501 -295 508 -326Q516 -356 524 -388Q532 -420 538 -446L601 -688H898V0H687V-248Q687 -288 688 -330Q688 -373 688 -411Q689 -449 689 -474H681Q678 -454 672 -427Q667 -400 661 -374Q655 -347 649 -327L560 0H395L305 -327Q300 -347 294 -374Q287 -400 282 -427Q277 -454 273 -473H265Q266 -448 267 -410Q268 -372 268 -330Q269 -288 269 -248V0H74V-688Z"],[888,"M77 -688H672V-523H298V-428H618V-270H298V-165H679V0H77V-688Z"],[1600,"M74 -688H295V-176H648V0H74V-688Z"],[2257,"M74 -688H295V0H74V-688ZM111 -885H263V-746H111V-885Z"],[2616,"M74 -688H295V-437H538V-688H759V0H538V-261H295V0H74V-688Z"]]}]]; // dar, orta, geniş harf: ekran kısaldıkça genişleyeni seçilir, isim hep kenardan kenara
+let SATIR;
+const $ = (s) => document.querySelector(s);
+const tuval = $('canvas'); const gl = tuval.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+const AZALT = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EGIM = -0.21; // kesiğin eğimi (radyan), sağa doğru yükselir
+const ARALIK = 25;  // dururken kesiğin eni (px)
+let W, H, dpr, orta;
+
+/* ---- ismin haritası: R işaretli uzaklık, G harf numarası ---- */
+function edt(f, w, h) { // Felzenszwalb: karesel uzaklık
+  const n = Math.max(w, h), d = new Float32Array(n), v = new Int32Array(n), z = new Float32Array(n + 1), g = new Float32Array(n);
+  const bir = (o, s, m) => {
+    for (let q = 0; q < m; q++) g[q] = f[o + q * s];
+    let k = 0; v[0] = 0; z[0] = -1e20; z[1] = 1e20;
+    for (let q = 1; q < m; q++) {
+      let s2; do { const r = v[k]; s2 = (g[q] + q * q - g[r] - r * r) / (2 * q - 2 * r); } while (s2 <= z[k] && --k > -1);
+      k++; v[k] = q; z[k] = s2; z[k + 1] = 1e20;
+    }
+    k = 0; for (let q = 0; q < m; q++) { while (z[k + 1] < q) k++; const r = v[k]; f[o + q * s] = (q - r) * (q - r) + g[r]; }
+  };
+  for (let x = 0; x < w; x++) bir(x, w, h);
+  for (let y = 0; y < h; y++) bir(y * w, 1, w);
+}
+let kutu; // ismin ekrandaki yeri
+function harita() {
+  const pay = 18, yer = H - 66 - 172;
+  const oran = (b) => { const c = b.map((s) => 686 / s.en); return c[0] * 1.375 + c[1] + c[2] * 1.34; };
+  SATIR = BOYLAR.find((b) => (W - pay * 2) * oran(b) <= yer) || BOYLAR[2];
+  const en0 = Math.min(W - pay * 2, yer / oran(SATIR));
+  const cap = SATIR.map((s) => en0 / s.en); // 1 birim = px
+  const boy = cap.map((c) => c * 686); const ara = [boy[0] * 0.375, boy[2] * 0.34]; // Ş'nin kuyruğu ve İ'nin noktası sığar
+  const top = boy[0] + boy[1] + boy[2] + ara[0] + ara[1];
+  const ust = 66 + Math.max(10, (H - 66 - 160 - top) * 0.45); const sol = (W - en0) / 2;
+  const by = [ust + boy[0]]; by[1] = by[0] + ara[0] + boy[1]; by[2] = by[1] + ara[1] + boy[2];
+  orta = [W / 2, ust + top * 0.54];
+  const cw = Math.round(W * dpr), ch = Math.round((by[2] + 40) * dpr);
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d', { willReadFrequently: true });
+  const no = new Uint8Array(cw * ch), yn = new Uint8Array(cw * ch); let i = 0;
+  const ic = new Float32Array(cw * ch).fill(0), dis = new Float32Array(cw * ch).fill(1e20);
+  SATIR.forEach((s, k) => s.harf.forEach(([x, d]) => {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch);
+    g.setTransform(cap[k] * dpr, 0, 0, cap[k] * dpr, (sol + x * cap[k]) * dpr, by[k] * dpr); g.fillStyle = '#fff'; g.fill(new Path2D(d));
+    i++;
+    const ox = Math.max(0, Math.floor((sol + x * cap[k]) * dpr) - 4), oy = Math.max(0, Math.floor((by[k] - 960 * cap[k]) * dpr));
+    const ow = Math.min(cw - ox, Math.ceil(900 * cap[k] * dpr)), oh = Math.min(ch - oy, Math.ceil(1230 * cap[k] * dpr));
+    const a = g.getImageData(ox, oy, ow, oh).data; let x0 = ow, x1 = 0;
+    for (let q = 0; q < ow * oh; q++) if (a[q * 4 + 3] > 127) { const X = q % ow; if (X < x0) x0 = X; if (X > x1) x1 = X; }
+    if (x1 - x0 < 90 * dpr) { const o = (x0 + x1) / 2; x0 = o - 45 * dpr; x1 = o + 45 * dpr; } // İ: dar harf düz ışık alsın
+    for (let Y = 0; Y < oh; Y++) for (let X = 0; X < ow; X++) {
+      const m = a[(Y * ow + X) * 4 + 3] / 255; if (!m) continue; const q = (Y + oy) * cw + X + ox;
+      no[q] = i; yn[q] = Math.max(0, Math.min(255, (X - x0) / (x1 - x0) * 255));
+      const u = Math.max(0, m - 0.5), t = Math.max(0, 0.5 - m); ic[q] = m === 1 ? 1e20 : u * u; dis[q] = m === 1 ? 0 : t * t;
+    }
+  }));
+  edt(ic, cw, ch); edt(dis, cw, ch);
+  const v = new Uint8Array(cw * ch * 4);
+  for (let q = 0; q < cw * ch; q++) { const s = (Math.sqrt(ic[q]) - Math.sqrt(dis[q])) / dpr; v[q * 4] = Math.max(0, Math.min(255, 128 + s * 8)); v[q * 4 + 1] = no[q] * 16; v[q * 4 + 2] = yn[q]; v[q * 4 + 3] = 255; }
+  // dışarıda en yakın harfin numarası gerekmez; numara dokusu yumuşatılmadan okunur
+  kutu = [cw / dpr, ch / dpr];
+  doku(0, cw, ch, v, gl.LINEAR); doku(1, cw, ch, v, gl.NEAREST);
+}
+function doku(b, w, h, v, f) {
+  gl.activeTexture(gl.TEXTURE0 + b); const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, v);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+const FS = `precision highp float;
+uniform vec2 uR,uK,uO,uN; uniform float uD,uA,uKay,uCiz,uIsik,uKesik; uniform sampler2D uM,uNo;
+float rs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float gur(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rs(i),rs(i+vec2(1,0)),f.x),mix(rs(i+vec2(0,1)),rs(i+1.),f.x),f.y);}
+float uz(vec2 p){vec2 u=p/uK; if(u.y>1.||u.y<0.||u.x<0.||u.x>1.)return -16.; return (texture2D(uM,u).r*255.-128.)/8.;}
+// levhanın bir noktası: zemin + üstünde kesilmiş metal harfler
+vec3 levha(vec2 p){
+  float s=uz(p); vec3 gz=vec3(.071,.075,.086);
+  // zemin: düz kömür, çok hafif ışık
+  float ge=dot(p-uR*.5,normalize(vec2(1.,.42)))/uR.y; float L=exp(-pow((ge-uIsik)*1.6,2.));
+  vec3 c=gz*(.90+.38*L);
+  c*=1.-.45*smoothstep(-14.,3.,uz(p-vec2(5.,8.)));
+  if(s>-1.){
+    vec4 d=texture2D(uNo,p/uK); float no=floor(d.g*255./16.+.5); float u=d.b;
+    // sarmalın bıçakları gibi: her harf hafif bükük mat bir levha; bir yanı ışığa, öbür yanı gölgeye bakar
+    float bk=.5+.5*sin(no*2.1+.4); float y=(p.y-uO.y)/uR.y;
+    float aci=(u-.5)*(.62+.25*bk)+y*.35+(bk-.5)*.22;
+    float par=exp(-pow((aci*.55+ge*.75-uIsik)*2.35,2.));
+    float sis=.5+.5*cos((aci-uIsik*.5)*3.2);
+    float k=.075+.80*par*par+.115*sis;
+    // soldaki komşunun gölgesi: harfler üst üste binen bıçaklar gibi ayrılır
+    k*=mix(.36,1.,smoothstep(-.02,.42,u+.10*sin(y*6.+no)));
+    vec3 m=mix(vec3(.050,.052,.058),vec3(.925,.918,.895),pow(clamp(k,0.,1.),.80));
+    // kesim kenarı: ışık yönünde saç teli kadar açık bir çizgi
+    vec2 e=vec2(1.,0.); vec2 gr=vec2(uz(p+e.xy)-uz(p-e.xy),uz(p+e.yx)-uz(p-e.yx))*.5;
+    float ke=1.-smoothstep(.5,1.5,s); float isk=dot(gr,normalize(vec2(.6,.8)));
+    m+=ke*(max(isk,0.)*(.13+.20*par)-max(-isk,0.)*.10);
+    m+=(gur(p*1.7)-.5)*.012;
+    c=mix(c,m,smoothstep(-.6,.5,s));
+  }
+  return c;
+}
+void main(){
+  vec2 p=vec2(gl_FragCoord.x,uD*0.+uR.y*uD-gl_FragCoord.y)/uD;
+  vec2 t=vec2(-uN.y,uN.x); if(t.x<0.)t=-t;
+  vec2 q=p-uO; float s=dot(q,uN); float yer=dot(q,t)/uR.x+.5;
+  float a=uA*.5; vec4 r;
+  float ust=s<0.?1.:0.;
+  float kenar=abs(s)-a; // >0 levhanın üstünde
+  if(uA<.05){ vec3 c=levha(p);
+    // kesiği çizen çizgi
+    float cz=(1.-smoothstep(.35,1.1,abs(s)))*step(yer,uCiz)*uKesik; c=mix(c,vec3(.90,.90,.89),cz); r=vec4(c,1.);
+  } else {
+    float yon=ust>.5?-1.:1.;
+    vec2 ip=p-uN*yon*a-t*yon*uKay;
+    vec3 c=levha(ip);
+    // kesilen yüzün ince pahı
+    float ph=1.-smoothstep(.0,1.7,kenar); c=mix(c,ust>.5?vec3(.16,.165,.175):vec3(.88,.875,.86),ph*.85);
+    float al=smoothstep(-.5,.5,kenar);
+    // üst levhanın aradaki karlı zemine düşen gölgesi
+    float gl2=.0; if(kenar<0.){ float d=s+a; gl2=.50*exp(-d/5.)+.16*exp(-d/22.); gl2*=smoothstep(0.,14.,uA); }
+    r=vec4(c*al,al+(1.-al)*gl2); r.rgb+=vec3(.05,.055,.065)*(1.-al)*gl2;
+  }
+  r.rgb+=(rs(gl_FragCoord.xy)-.5)/255.*r.a;
+  gl_FragColor=r;
+}`;
+let U = {};
+function kur() {
+  const s = (t, k) => { const x = gl.createShader(t); gl.shaderSource(x, k); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x)); return x; };
+  const p = gl.createProgram(); gl.attachShader(p, s(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}')); gl.attachShader(p, s(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); gl.useProgram(p);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(p, 0, 'a'); gl.vertexAttribPointer(gl.getAttribLocation(p, 'a'), 2, gl.FLOAT, false, 0, 0);
+  ['uR', 'uK', 'uO', 'uN', 'uD', 'uA', 'uKay', 'uCiz', 'uIsik', 'uKesik', 'uM', 'uNo'].forEach((u) => { U[u] = gl.getUniformLocation(p, u); });
+  gl.uniform1i(U.uM, 0); gl.uniform1i(U.uNo, 1);
+}
+const N = [-Math.sin(EGIM), Math.cos(EGIM)];
+function boyutla() {
+  const b0 = performance.now();
+  const w = tuval.clientWidth, h = tuval.clientHeight; if (w === W && h === H) return;
+  W = w; H = h; dpr = Math.min(devicePixelRatio || 1, 2); tuval.width = Math.round(W * dpr); tuval.height = Math.round(H * dpr);
+  gl.viewport(0, 0, tuval.width, tuval.height); harita();
+  gl.uniform2f(U.uR, W, H); gl.uniform2f(U.uK, kutu[0], kutu[1]); gl.uniform2f(U.uO, orta[0], orta[1]); gl.uniform2f(U.uN, N[0], N[1]); gl.uniform1f(U.uD, dpr);
+  window.SURE = performance.now() - b0; seritYaz();
+}
+function seritYaz() { // ismin UTF-8 hali, kesik boyunca
+  const o = $('.onaltilik'); const bayt = [...new TextEncoder().encode('BAŞDEMİR MELİH')].map((b) => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+  o.innerHTML = `<span style="position:absolute;transform:translate(-50%,-50%)">${bayt}</span>`;
+  const ic = o.firstChild; ic.style.transform += ` scale(${Math.min(1.15, W * 0.93 / ic.offsetWidth)})`;
+  o.style.transform = `translate(${orta[0]}px,${orta[1]}px) rotate(${EGIM}rad)`;
+}
+const sik = (x) => Math.max(0, Math.min(1, x));
+const cikis = (x) => 1 - (1 - sik(x)) ** 4; const iki = (x) => { x = sik(x); return x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2; };
+let ac = 0, hedef = 0, bas = null, t0 = 0, acBas = 0, acT = 0; // ac: 0 giriş, 1 Yetenekler
+const git = (h) => { if (h === hedef) return; hedef = h; acBas = ac; acT = performance.now(); };
+function kare(t) {
+  if (bas === null) bas = t; const s = AZALT ? 99 : (t - bas) / 1000 + (window.ATLA || 0);
+  const ciz = sik((s - 0.95) / 0.38), ayr = cikis((s - 1.36) / 1.1);
+  if (ac !== hedef) { const p = sik((t - acT) / 1250); ac = acBas + (hedef - acBas) * iki(p); if (p >= 1) ac = hedef; }
+  const tam = H + W * 0.6; const a = ARALIK * ayr + tam * ac * ac * (0.35 + 0.65 * ac);
+  const isik = AZALT ? -.08 : -0.75 + 0.70 * cikis(s / 2.6) + 0.16 * Math.sin(Math.max(0, s - 1.2) * 0.42);
+  gl.uniform1f(U.uA, a); gl.uniform1f(U.uKay, 3 * ayr + 60 * ac); gl.uniform1f(U.uCiz, ciz); gl.uniform1f(U.uKesik, 1); gl.uniform1f(U.uIsik, isik + ac * .5);
+  if (ac < 1) gl.drawArrays(gl.TRIANGLES, 0, 3); tuval.style.visibility = ac < 1 ? '' : 'hidden';
+  $('.onaltilik').style.opacity = sik((s - 1.55) / 0.5) * (1 - sik(ac * 9)); $('.kar').style.opacity = 1 - sik((ac - .02) * 5);
+  $('.alt').style.transform = `scale(${1.08 - 0.08 * ac})`;
+  const y = $('.yazi'); const go = sik((s - 1.7) / 0.7); y.style.opacity = go * (1 - sik(ac * 2.4)); y.style.transform = `translate3d(0,${(1 - cikis(go)) * 14 + a * .5 - ARALIK * .5 * ayr}px,0)`; y.style.pointerEvents = ac ? 'none' : '';
+  $('header').style.color = ac > .42 ? '#15161A' : '#ECEAE4';
+  requestAnimationFrame(kare);
+}
+let y0 = null; addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+addEventListener('touchmove', (e) => { e.preventDefault(); if (y0 === null) return; const d = y0 - e.touches[0].clientY; if (Math.abs(d) > 24) { git(d > 0 ? 1 : 0); y0 = null; } }, { passive: false });
+addEventListener('wheel', (e) => git(e.deltaY > 0 ? 1 : 0), { passive: true }); addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') git(1); if (e.key === 'ArrowUp') git(0); });
+addEventListener('click', (e) => { if (e.target.closest('a')) e.preventDefault(); });
+kur(); boyutla(); addEventListener('resize', boyutla); requestAnimationFrame(kare);
+(document.fonts?.ready || Promise.resolve()).then(seritYaz);
+window.TASLAK = { git, an: () => ac };
+</script>
+</body>
+</html>
