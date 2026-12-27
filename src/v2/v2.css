@@ -10,7 +10,7 @@
     --soluk: #8F9095;
     --vurgu: #9DB4C8;
     --sinyal: #9DB4C8;
-    --isik: #2C3038;
+    --isik: #25262A;
     --kar-goster: 0;
 
     --f-genis: 'Archivo', 'Arial', sans-serif;
@@ -244,19 +244,13 @@ p, h1, h2, h3, dl, dd { margin: 0; }
 }
 
 /* ---------- Giriş ---------- */
-/* Katmanlar: üst satır "BAŞDEMİR" (1) → görsel (2) → alt satır "MELİH" (3) → yazılar (4).
-   BAŞDEMİR ağız-çene hizasında görselin arkasında kalır; MELİH boyun hizasından önden geçer. */
+/* Katmanlar: portre (2) → ad (3) → yazılar (4). Geniş ekranda BAŞDEMİR başın arkasından geçer (1). Portrenin zemini saydamdır, kenarları sayfaya karışır. */
 .giris {
     position: relative;
     min-height: 100vh; min-height: 100svh;
     isolation: isolate;
     overflow: hidden;
 }
-.giris::before {
-    content: ''; position: absolute; inset: 0; z-index: 0;
-    background: radial-gradient(60% 55% at 50% 40%, color-mix(in srgb, var(--yazi) 7%, transparent), transparent 70%);
-}
-
 .isim {
     --isim-boyut: 12vw;
     position: relative;
@@ -267,24 +261,16 @@ p, h1, h2, h3, dl, dd { margin: 0; }
     margin: 0;
 }
 .isim-satir { position: relative; display: block; overflow: hidden; padding: .22em 0 .03em; margin: -.22em 0 -.03em; }
-.isim-satir--ust { z-index: 1; }
+.isim-satir--ust { z-index: 3; }
 .isim-satir--alt { z-index: 3; }
-/* Hayalet satır: BAŞDEMİR görselin önünde çok soluk bir kez daha yazılır. Görselin arkasında kalan
-   harfler (D, E) belli belirsiz seçilir; derinlik bozulmaz. Yalnızca görselin olduğu orta bölgede görünür. */
-.isim-satir--hayalet {
-    position: absolute; top: 0; left: 0; right: 0; z-index: 3;
-    pointer-events: none;
-    -webkit-mask-image: radial-gradient(ellipse 34% 120% at 50% 50%, #000 40%, transparent 100%);
-    mask-image: radial-gradient(ellipse 34% 120% at 50% 50%, #000 40%, transparent 100%);
-}
-.isim .isim-satir--hayalet .harf-h {
-    display: inline-block;
-    color: color-mix(in srgb, var(--yazi) 8%, transparent);
+@media (min-width: 861px) and (orientation: landscape) {
+    .isim-satir--ust { z-index: 1; }
+    .giris-gorsel { -webkit-mask-image: linear-gradient(#000 56%, rgba(0, 0, 0, .3) 73%); mask-image: linear-gradient(#000 56%, rgba(0, 0, 0, .3) 73%); }
 }
 .isim-ic { display: inline-block; white-space: nowrap; }
 /* Degrade yazı yalnızca harfin kutusunu boyar; sıkı satır aralığında İ'nin noktası kutunun dışında
    kalıp görünmüyordu. Kutu yukarı doğru uzatılır (yerleşim değişmez). */
-.isim .harf, .isim .harf-h, .iletisim-dev .harf { padding-top: .24em; margin-top: -.24em; }
+.isim .harf, .iletisim-dev .harf { padding-top: .24em; margin-top: -.24em; }
 /* İ noktası: I'nın gövdesiyle aynı genişlikte (.202em), ince (.075em) yatay bir çubuk; büyük harfin
    üstünden .065em boşlukla, gövdenin tam ortasında (.181em). Ölçüler Archivo 800 / wdth 125'ten alındı.
    --nokta-ust: kutunun üstünden noktaya mesafe (satır aralığına göre). isimOrnekle.js aynı ölçüleri kullanır. */
@@ -295,31 +281,26 @@ p, h1, h2, h3, dl, dd { margin: 0; }
     width: .202em; height: .075em; transform: translateX(-50%);
     background: var(--nokta-renk, var(--yazi));
 }
-.harf-h.harf--i { --nokta-renk: currentColor; }
 .isim .harf {
     background: linear-gradient(180deg, var(--yazi) 40%, color-mix(in srgb, var(--yazi) 58%, var(--zemin)));
     -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 
 .giris-gorsel {
+    /* --boy: çizimin boyu. Başın tepesi %10'unda, çene %57'sinde. */
+    --boy: 136svh; --orta: 65%;
     position: absolute; z-index: 2;
-    top: 2vh; bottom: 0; left: 0; right: 0; margin-inline: auto;
-    width: min(44vw, 720px);
-    -webkit-mask-image: radial-gradient(ellipse 52% 60% at 50% 42%, #000 42%, transparent 96%);
-    mask-image: radial-gradient(ellipse 52% 60% at 50% 42%, #000 42%, transparent 96%);
+    height: var(--boy); width: calc(var(--boy) * .7994);
+    top: -2svh; left: calc(var(--orta) - var(--boy) * .3997);
 }
-.giris-gorsel-ic { width: 100%; height: 100%; will-change: transform; }
-.giris-gorsel img {
-    width: 100%; height: 100%; object-fit: cover; object-position: 50% 16%;
-    /* Görselin lacivert tonu kömür paletine yaklaşsın */
-    filter: saturate(.72) contrast(1.06) brightness(.96);
-}
+.giris-gorsel-ic { position: relative; width: 100%; height: 100%; will-change: transform; }
+.giris-gorsel img, .giris-gorsel canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 /* Ad ve yazılar alttan yukarı tek bir akış. Masaüstünde yazı bloğu MELİH satırının sağındaki boşluğa,
    satırın tabanına hizalı oturur; böylece ad aşağıda (boyun-göğüs hizasında) kalır ve yazıyla çakışmaz. */
 .giris-icerik {
     position: absolute; left: var(--kenar); right: var(--kenar);
-    bottom: clamp(3.4rem, 8vh, 5rem);
+    bottom: clamp(2.9rem, 6.6vh, 4.4rem);
 }
 .giris-alt {
     position: absolute; z-index: 4; right: 0; bottom: .2rem;
@@ -348,13 +329,17 @@ p, h1, h2, h3, dl, dd { margin: 0; }
 }
 @keyframes kaydir { 0% { transform: translateX(-100%); } 60%, 100% { transform: translateX(100%); } }
 
-@media (max-width: 1100px) {
-    .giris-alt { position: static; width: auto; max-width: 30rem; margin-top: 1.4rem; }
+@media (max-width: 860px), (max-width: 1100px) and (orientation: portrait) {
+    .giris-alt { position: relative; right: auto; bottom: auto; width: auto; max-width: 30rem; margin-top: 1.4rem; }
     /* Yazı alta indiği için ad yukarı çıkar; görsel de yukarı toplanır ki yüz adın üstünde kalsın */
-    .giris-gorsel { bottom: 24%; width: min(52vw, 640px); }
+    /* Baş menünün altında başlar; ekran uzunsa yüz ada doğru iner */
+    .giris-gorsel {
+        --boy: min(125vw, (100svh - 23.4rem) / .5); --orta: 58%; --ust: calc(4.6rem - var(--boy) * .1);
+        top: max(var(--ust), (var(--ust) + 100svh - 24rem - var(--boy) * .573) / 2);
+    }
 }
 @media (max-width: 860px) {
-    .giris-gorsel { top: 3.6rem; bottom: 31%; width: 100%; } /* saç menünün altında kalmaz */
+    .giris-gorsel { --boy: min(163vw, (100svh - 23.4rem) / .5); --orta: 56%; }
     .giris-dip p:first-child { display: none; }
 }
 
@@ -924,7 +909,7 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
 @media (max-height: 520px) and (orientation: landscape) {
     .ust { padding-top: .5rem; padding-bottom: .5rem; }
     /* Görsel biraz sola: sağdaki yazı bloğunun altında kalmaz */
-    .giris-gorsel { top: 0; bottom: 0; left: 20%; right: auto; margin: 0; width: min(36vw, 330px); }
+    .giris-gorsel { --boy: 108svh; --orta: 60%; top: -3svh; }
     .giris-icerik { bottom: 2.6rem; }
     .giris-alt { position: absolute; right: 0; bottom: .2rem; width: min(20rem, 36%); max-width: none; margin-top: 0; }
     .giris-cumle { font-size: .78rem; }
