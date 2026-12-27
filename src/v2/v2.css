@@ -466,7 +466,7 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
 @supports (height: 100svh) { .hak-sahne { --cubuk: calc(100vh - 100svh); } } /* adres çubuğunun yüksekliği: yazılar üstünde kalır */
 .gecit { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 /* Film ekranı tamamen örterken arkadaki sabit katmanlar kapatılır (Gecit.js) */
-.film-kapali :is(.renk-katman, .kar-zemin, .kar-sis, .parcacik-tuval) { visibility: hidden !important; }
+.film-kapali :is(.renk-katman, .kar-zemin, .kar-sis, .parcacik-tuval, .duvar) { visibility: hidden !important; }
 
 .hak-etiket.hak-etiket { color: var(--yazi); }
 .hak-etiket { position: absolute; left: var(--kenar); top: clamp(5.4rem, 12svh, 7rem); }

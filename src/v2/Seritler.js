@@ -24,10 +24,25 @@ const Seritler = () => {
         if (hareketAzalt()) return undefined;
         const duvar = kok.current.querySelector('.duvar');
         const satirlar = gsap.utils.toArray('.serit');
+        const son = -100 / KOPYA;
+        const sureler = gsap.utils.toArray('.serit-ic').map((el) => Math.max(8, el.offsetWidth / KOPYA / HIZ));
+
+        // Telefon: akışı tarayıcının kendi animasyonu yürütür (ekran kartında, sayfanın işinden bağımsız). Her karede
+        // betik çalışmaz; hızlanma, yatma ve uzaklaşma yoktur, bunlar sekiz satırı her karede yeniden işletiyordu.
+        if (window.matchMedia('(pointer: coarse)').matches && Element.prototype.animate) {
+            const uclar = ['translate3d(0, 0, 0)', `translate3d(${son}%, 0, 0)`];
+            const akan = gsap.utils.toArray('.serit-ic').map((el, i) => el.animate(
+                { transform: i % 2 ? [...uclar].reverse() : uclar },
+                { duration: sureler[i] * 1000, iterations: Infinity },
+            ));
+            akan.forEach((a) => a.pause());
+            const io = new IntersectionObserver(([g]) => akan.forEach((a) => (g.isIntersecting ? a.play() : a.pause())));
+            io.observe(kok.current.querySelector('.seritler-sahne'));
+            return () => { io.disconnect(); akan.forEach((a) => a.cancel()); };
+        }
+
         const akislar = gsap.utils.toArray('.serit-ic').map((el, i) => {
-            const son = -100 / KOPYA;
-            const sure = Math.max(8, el.offsetWidth / KOPYA / HIZ);
-            return gsap.fromTo(el, { xPercent: i % 2 ? son : 0 }, { xPercent: i % 2 ? 0 : son, duration: sure, ease: 'none', repeat: -1, paused: true });
+            return gsap.fromTo(el, { xPercent: i % 2 ? son : 0 }, { xPercent: i % 2 ? 0 : son, duration: sureler[i], ease: 'none', repeat: -1, paused: true });
         });
         // Kaydırma hızı tek bir hedef değere yazılır; her karede yumuşakça ona yaklaşılır.
         let yon = 1; let hedef = 1; let simdiki = 1;

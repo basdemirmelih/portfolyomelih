@@ -289,6 +289,7 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
     let oncekiT = 0;
     let raf = 0;
     let gorunurlukSon = -1;
+    let bekleyen = 0; let donuk = false; let cizilenFazla = 0; // son görüntünün donuk kaydırılması (telefon)
 
     // Yavaş ekran kartı: parçacıklar çizilirken kareler sürekli gecikiyorsa çözünürlük kademe kademe iner
     // (hareket ve parçacık sayısı aynı kalır). Yetişen bilgisayarlarda hiçbir şey değişmez.
@@ -312,7 +313,20 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
     const kare = (simdiT = 0) => {
         raf = requestAnimationFrame(kare);
         const k = kaydirma();
-        const t = saat.getElapsedTime();
+        const t = saat.getElapsedTime() - bekleyen;
+        // Telefonda sahne bitince son görüntü yeniden çizilmez, olduğu gibi yukarı kaydırılır ve söner: sonraki
+        // bölüm gelirken ekran kartı boş kalır. Şeklin saati de durur, geri dönülünce kaldığı yerden sürer.
+        if (mobil && k.sahne >= 1 && k.sonrasi > 0 && (donuk || (gecis.hedef === SON && gecis.p >= 1 && gorunurlukSon > 0))) {
+            bekleyen += t - oncekiT;
+            donuk = true;
+            const o = 1 - sinirla(k.sonrasi / (H * 0.45));
+            if (o === gorunurlukSon) return;
+            gorunurlukSon = o;
+            kap.style.opacity = String(o);
+            kap.style.transform = `translate3d(0, ${cizilenFazla - k.sonrasi}px, 0)`;
+            return;
+        }
+        if (donuk) { donuk = false; kap.style.transform = ''; gorunurlukSon = -1; }
         // Sahne bitti ve şekil tamamen söndü: bu karede yapılacak iş yok
         if (k.sahne >= 1 && k.sonrasi > H * 0.6) {
             if (gorunurlukSon !== 0) { kap.style.opacity = '0'; gorunurlukSon = 0; }
@@ -476,7 +490,7 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
             kap.style.opacity = String(opaklik);
             gorunurlukSon = opaklik;
         }
-        if (opaklik > 0.001) { renderer.render(sahne, kamera); yukuOlc(simdiT); }
+        if (opaklik > 0.001) { renderer.render(sahne, kamera); cizilenFazla = k.sonrasi; yukuOlc(simdiT); }
     };
     kare();
 
