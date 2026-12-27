@@ -4,7 +4,14 @@ import { gsap, hareketAzalt, git } from '../lib/anim';
 import { useBelir } from '../lib/belir';
 import Izgara from './Izgara';
 
-const saatMetni = () => new Date().toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' });
+// Mektuptaki "… için yazıyorum" boşluğu
+const KONULAR = ['Bir iş', 'Bir staj', 'Bir proje', 'Tanışmak'];
+const NOT = 'Eklemek istediğin bir şey varsa buraya yaz.';
+
+// Yazı kadar yer kaplayan boşluk: gizli eşi (::after) genişliği belirler
+const Bosluk = ({ deger, ipucu, children }) => (
+    <span className={`bosluk ${deger ? 'bosluk--dolu' : ''}`} data-deger={deger || ipucu}>{children}</span>
+);
 
 const Contact = () => {
     const kok = useRef(null);
@@ -14,12 +21,8 @@ const Contact = () => {
     const [tuzak, setTuzak] = useState(''); // botlar için gizli alan; insanlar boş bırakır
     const [durum, setDurum] = useState('bos'); // bos | gonderiliyor | gonderildi | onay | hata
     const [kopyalandi, setKopyalandi] = useState(false);
-    const [saat, setSaat] = useState(saatMetni);
-
-    useEffect(() => {
-        const id = setInterval(() => setSaat(saatMetni()), 20000);
-        return () => clearInterval(id);
-    }, []);
+    const [konu, setKonu] = useState(KONULAR[0]);
+    const [giden, setGiden] = useState(''); // gönderenin adı: teşekkürde kullanılır
 
     // "BANA ULAŞABİLİRSİN" satırı tam genişliğe otursun (uzun olduğu için kendiliğinden küçülür).
     useEffect(() => {
@@ -111,9 +114,10 @@ const Contact = () => {
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
                 body: JSON.stringify({
                     ad,
+                    konu: `${konu} için`,
                     eposta: gonderen,
-                    mesaj,
-                    _subject: `Portfolyo üzerinden mesaj: ${ad}`,
+                    mesaj: mesaj || '(ek mesaj yok)',
+                    _subject: `Portfolyo: ${ad}, ${konu.toLocaleLowerCase('tr')} için yazdı`,
                     _replyto: gonderen,
                     _template: 'table',
                     _honey: tuzak,
@@ -124,6 +128,7 @@ const Contact = () => {
             // Form henüz onaylanmamışsa FormSubmit "Activation" yanıtı döner: mesaj iletilmez.
             if (basarisiz && /activat/i.test(veri.message || '')) { setDurum('onay'); return; }
             if (basarisiz) throw new Error(veri.message || 'gönderilemedi');
+            setGiden(ad.trim().split(/\s+/)[0]);
             setDurum('gonderildi');
             setAd('');
             setGonderen('');
@@ -136,14 +141,15 @@ const Contact = () => {
     };
 
     const epostaUygulamasi = () => {
-        const konu = encodeURIComponent(`Portfolyo üzerinden mesaj: ${ad}`);
-        const govde = encodeURIComponent(`${mesaj}\n\n${ad}${gonderen ? ` (${gonderen})` : ''}`);
-        window.location.href = `mailto:${kisi.eposta}?subject=${konu}&body=${govde}`;
+        const baslik = encodeURIComponent(`Portfolyo: ${ad}, ${konu.toLocaleLowerCase('tr')} için`);
+        const govde = encodeURIComponent(`Merhaba Melih, ben ${ad}. ${konu} için yazıyorum.\n\n${mesaj}\n\n${ad}${gonderen ? ` (${gonderen})` : ''}`);
+        window.location.href = `mailto:${kisi.eposta}?subject=${baslik}&body=${govde}`;
     };
 
     const kanallar = [
-        ...baglantilar.map((b) => ({ ad: b.ad, deger: b.kullanici, href: b.href, dis: true })),
-        { ad: 'Telefon', deger: kisi.telefon, href: kisi.telefonHref },
+        { ad: 'CV’mi indir', href: '/cv/Melih_Basdemir_CV.pdf', indir: true },
+        { ad: 'Telefon', href: kisi.telefonHref },
+        ...baglantilar.map((b) => ({ ad: b.ad, href: b.href, dis: true })),
     ];
 
     return (
@@ -161,76 +167,78 @@ const Contact = () => {
                 </span>
             </h2>
 
+            {/* Form, yarısı yazılmış bir mektuptur: ziyaretçi yalnızca boşlukları doldurur */}
             <div className="iletisim-izgara" data-belir>
-                <div className="iletisim-sol sirali">
-                    <p className="durum"><span className="durum-nokta" aria-hidden="true" />İş, staj ve proje tekliflerine açığım</p>
-                    <p className="iletisim-giris">
-                        Tehdit istihbaratı, güvenlik ya da yazılım odaklı bir iş için; ya da sadece tanışmak için yaz.
-                        Genelde bir gün içinde dönerim.
-                    </p>
+                {durum === 'gonderildi' ? (
+                    <div className="mektup mektup--gitti" role="status">
+                        <p className="mektup-metin">Mesajın ulaştı{giden && `, ${giden}`}. Teşekkürler, genelde bir gün içinde dönerim.</p>
+                        <button type="button" className="metin-dugme" onClick={() => setDurum('bos')}>Bir mesaj daha yaz</button>
+                    </div>
+                ) : (
+                    <form className="mektup sirali" onSubmit={gonder}>
+                        <p className="durum"><span className="durum-nokta" aria-hidden="true" />İş, staj ve proje tekliflerine açığım</p>
+                        <p className="mektup-metin">
+                            Merhaba Melih, ben{' '}
+                            <span className="bitisik"><Bosluk deger={ad} ipucu="adın soyadın">
+                                <input value={ad} onChange={(e) => setAd(e.target.value)} placeholder="adın soyadın" aria-label="Adın soyadın" required autoComplete="name" />
+                            </Bosluk>.</span>{' '}
+                            <Bosluk deger={konu}>
+                                <select value={konu} onChange={(e) => setKonu(e.target.value)} aria-label="Ne için yazıyorsun">
+                                    {KONULAR.map((k) => <option key={k}>{k}</option>)}
+                                </select>
+                            </Bosluk>{' '}
+                            için yazıyorum. Bana{' '}
+                            <Bosluk deger={gonderen} ipucu="e-posta adresin">
+                                <input type="email" value={gonderen} onChange={(e) => setGonderen(e.target.value)} placeholder="e-posta adresin" aria-label="E-posta adresin" required autoComplete="email" />
+                            </Bosluk>{' '}
+                            adresinden ulaşabilirsin.
+                        </p>
+                        <div className="bosluk bosluk--not" data-deger={mesaj ? `${mesaj} ` : NOT}>
+                            <textarea value={mesaj} onChange={(e) => setMesaj(e.target.value)} placeholder={NOT} aria-label="Mesajın (isteğe bağlı)" rows={1} />
+                        </div>
+                        <input
+                            className="tuzak" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true"
+                            value={tuzak} onChange={(e) => setTuzak(e.target.value)}
+                        />
+                        <div className="mektup-alt">
+                            <button className="gonder" type="submit" disabled={durum === 'gonderiliyor'}>
+                                {durum === 'gonderiliyor' ? 'Gönderiliyor…' : 'Gönder'}
+                            </button>
+                            <p className={`form-not form-not--${durum}`} role="status" aria-live="polite">
+                                {(durum === 'hata' || durum === 'onay') ? (
+                                    <>
+                                        {durum === 'onay'
+                                            ? 'Mesaj kutum şu an kurulum aşamasında, mesajın iletilemedi.'
+                                            : 'Mesaj şu an gönderilemedi.'}{' '}
+                                        <button type="button" className="metin-dugme" onClick={epostaUygulamasi}>E-posta uygulamanla gönder</button>
+                                    </>
+                                ) : 'Genelde bir gün içinde dönerim.'}
+                            </p>
+                        </div>
+                    </form>
+                )}
+
+                <div className="dogrudan sirali">
+                    <h3 className="dogrudan-baslik">Doğrudan ulaş</h3>
                     <div className="eposta-kutu">
                         <a className="eposta" href={`mailto:${kisi.eposta}`}>{kisi.eposta}</a>
                         <button type="button" className="kopyala" onClick={kopyala} aria-live="polite">
                             {kopyalandi ? 'Kopyalandı' : 'Kopyala'}
                         </button>
                     </div>
-                    <a className="kare-link cv-link" href="/cv/Melih_Basdemir_CV.pdf" download>
-                        CV’mi indir (PDF) <span aria-hidden="true" />
-                    </a>
-                    <dl className="iletisim-bilgi">
-                        <div><dt>Konum</dt><dd>Sivas ve Balıkesir, Türkiye</dd></div>
-                        <div><dt>Yerel saat</dt><dd>{saat}</dd></div>
-                    </dl>
+                    <ul className="kanallar">
+                        {kanallar.map((k) => (
+                            <li key={k.ad}>
+                                <a className="kanal" href={k.href} {...(k.dis ? { target: '_blank', rel: 'noopener noreferrer' } : {})} {...(k.indir ? { download: true } : {})}>
+                                    {k.ad}
+                                    <svg className={`kanal-ok ${k.indir ? 'kanal-ok--indir' : ''}`} viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                                        <path d="M6 18L18 6M9 6h9v9" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                                    </svg>
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
                 </div>
-
-                <ul className="kanallar sirali">
-                    {kanallar.map((k) => (
-                        <li key={k.ad}>
-                            <a className="kanal" href={k.href} {...(k.dis ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-                                <span className="kanal-tur">{k.ad}</span>
-                                <span className="kanal-deger">{k.deger}</span>
-                                <svg className="kanal-ok" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                                    <path d="M6 18L18 6M9 6h9v9" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                                </svg>
-                            </a>
-                        </li>
-                    ))}
-                </ul>
-
-                <form className="form sirali" onSubmit={gonder}>
-                    <p className="form-baslik">Mesaj bırak</p>
-                    <label>
-                        <span>Adın</span>
-                        <input value={ad} onChange={(e) => setAd(e.target.value)} required autoComplete="name" />
-                    </label>
-                    <label>
-                        <span>E-posta adresin</span>
-                        <input type="email" value={gonderen} onChange={(e) => setGonderen(e.target.value)} required autoComplete="email" />
-                    </label>
-                    <label>
-                        <span>Mesajın</span>
-                        <textarea value={mesaj} onChange={(e) => setMesaj(e.target.value)} required rows={3} />
-                    </label>
-                    <input
-                        className="tuzak" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true"
-                        value={tuzak} onChange={(e) => setTuzak(e.target.value)}
-                    />
-                    <button className="kare-link kare-link--dugme" type="submit" disabled={durum === 'gonderiliyor'}>
-                        {durum === 'gonderiliyor' ? 'Gönderiliyor…' : 'Gönder'} <span aria-hidden="true" />
-                    </button>
-                    <p className={`form-not form-not--${durum}`} role="status" aria-live="polite">
-                        {durum === 'gonderildi' && 'Mesajın ulaştı, teşekkürler. Genelde bir gün içinde dönerim.'}
-                        {(durum === 'hata' || durum === 'onay') && (
-                            <>
-                                {durum === 'onay'
-                                    ? 'Mesaj kutum şu an kurulum aşamasında, mesajın iletilemedi.'
-                                    : 'Mesaj şu an gönderilemedi.'}{' '}
-                                <button type="button" className="metin-dugme" onClick={epostaUygulamasi}>E-posta uygulamanla gönder</button>
-                            </>
-                        )}
-                        {(durum === 'bos' || durum === 'gonderiliyor') && 'Mesajın doğrudan e-posta kutuma gelir.'}
-                    </p>
-                </form>
             </div>
 
             <div className="alt-satir">
