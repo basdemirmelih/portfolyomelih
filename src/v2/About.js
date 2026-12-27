@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { hareketAzalt } from '../lib/anim';
 import { desifre } from '../lib/belir';
 import Gecit from './Gecit';
+import { duraklariKur } from './duraklar';
 
 const azaltildi = hareketAzalt();
 
@@ -42,6 +43,9 @@ const kareBul = (p) => {
 const SINIR = [[-0.045, -1], [0.15, 0], [0.27, 0.5], [0.47, 1], [0.59, 1.5], [0.79, 2], [0.865, 2.5], [1.1, 3], [9, 3.5]].map(oran);
 const durumBul = (p) => SINIR.find(([x]) => p < x)[1];
 
+// Telefonda duraklar (sahne boyu cinsinden, bölümün başından): üstteki sayfa, üç başlık, kısa bilgiler, Çalışmalar
+const DURAKLAR = [0, ...[0, 0.38, 0.7, 0.95].map((x) => 1 + x * 4), EKRAN];
+
 const sinif = (i, durum) => (i === durum ? 'perde--aktif' : i < durum ? 'perde--gecti' : '');
 
 // Hakkımda: iç içe üç halka bıçak; açık gri, koyu gri, siyah. Her halkanın önünde hikâyenin bir parçası okunur; kaydırdıkça
@@ -72,6 +76,11 @@ const About = () => {
             window.removeEventListener('scroll', kaydir);
             window.removeEventListener('resize', kaydir);
         };
+    }, []);
+
+    useEffect(() => {
+        if (azaltildi || !window.matchMedia('(pointer: coarse) and (min-height: 541px)').matches) return undefined;
+        return duraklariKur(kok.current, kok.current.querySelector('.hak-sahne'), DURAKLAR);
     }, []);
 
     const basladi = durum >= 0;
