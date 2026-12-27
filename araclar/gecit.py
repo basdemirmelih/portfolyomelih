@@ -7,7 +7,7 @@ import numpy as np
 from mathutils import Vector
 
 KLASOR, W, H, ORNEK = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
-GIRIS, BEKLE, AC, SON_AC, CIKIS = 24, 8, 36, 22, 24
+GIRIS, BEKLE, AC, SON_AC, CIKIS = 48, 8, 36, 22, 48
 KARE = GIRIS + 3 * BEKLE + 2 * AC + SON_AC + CIKIS
 # Girişte ve son halkada açıklığın içi saydamdır: arkasından üstteki ve alttaki sayfa görünür
 saydam = lambda f: f < GIRIS or f >= GIRIS + 96

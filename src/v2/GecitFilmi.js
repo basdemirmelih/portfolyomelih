@@ -2,9 +2,7 @@ import React, { useEffect, useRef } from 'react';
 
 // Önceden üretilmiş film (araclar/gecit.py), kaydırmaya bağlı oynar. Ekran kartında sahne hesabı yoktur;
 // her karede yalnızca bir görsel çizilir, bu yüzden telefonda da hafiftir.
-const KARE = 166;
-// Telefon filmi her ikinci kareden oluşur (yarı indirme, yarı bellek); aralar geçişle dolar
-const ADIM = { yatay: 1, dikey: 2 };
+const KARE = 208;
 const KLASOR = { yatay: '/gecit/d', dikey: '/gecit/m' };
 const ORAN = { yatay: 1440 / 810, dikey: 576 / 1024 };
 // Son karedeki açıklığın merkezi ve yarıçapı (görselin genişliğine/yüksekliğine oranla)
@@ -13,11 +11,11 @@ const MERCEK = { yatay: { x: 0.59, y: 0.435, r: 0.255 }, dikey: { x: 0.5, y: 0.3
 const dosya = (tur, i) => `${KLASOR[tur]}/${String(i).padStart(3, '0')}.webp`;
 
 // Önce seyrek kareler iner (film hemen oynatılabilir), sonra araları dolar.
-const inisSirasi = (kat) => {
+const inisSirasi = () => {
     const sira = [];
     const var_ = new Set();
     [16, 8, 4, 2, 1].forEach((adim) => {
-        for (let i = 0; i < KARE; i += Math.max(adim, kat)) if (!var_.has(i)) { var_.add(i); sira.push(i); }
+        for (let i = 0; i < KARE; i += adim) if (!var_.has(i)) { var_.add(i); sira.push(i); }
     });
     return sira;
 };
@@ -33,7 +31,7 @@ function kur(tuval, bolum, kare) {
     let cozulen = new Set();
     let W = 0; let H = 0; let olcek = 1;
     let simdi = kare.current;
-    let sonHedef = simdi; let durmaAni = 0; let yon = 1;
+    let sonHedef = simdi; let yon = 1;
     let fx = 0; let fy = 0; let hx = 0; let hy = 0;
     let sonCizim = '';
     let raf = 0; let gorunur = false; let t0 = 0;
@@ -41,10 +39,12 @@ function kur(tuval, bolum, kare) {
     const bosalt = () => { acik.forEach((b) => b.close?.()); acik = new Map(); cozulen = new Set(); };
 
     const indir = async (benim) => {
-        const sira = inisSirasi(ADIM[benim]);
+        const sira = inisSirasi();
         const isci = async () => {
             while (sira.length && tur === benim && !iptal.signal.aborted) {
-                const i = sira.shift();
+                // Önce bulunulan kare (menüyle doğrudan gelinmiş olabilir), sonra sıradaki
+                const burasi = sira.indexOf(Math.round(kare.current));
+                const [i] = sira.splice(Math.max(0, burasi), 1);
                 try {
                     // eslint-disable-next-line no-await-in-loop
                     const r = await fetch(dosya(benim, i), { signal: iptal.signal });
@@ -57,8 +57,7 @@ function kur(tuval, bolum, kare) {
         await Promise.all([isci(), isci(), isci(), isci(), isci(), isci()]);
     };
 
-    const coz = (i0) => {
-        const i = i0 - (i0 % ADIM[tur]);
+    const coz = (i) => {
         if (!veri[i] || acik.has(i) || cozulen.has(i) || cozulen.size >= 4) return;
         const benim = tur;
         cozulen.add(i);
@@ -98,12 +97,11 @@ function kur(tuval, bolum, kare) {
     };
 
     const ciz = () => {
-        const kat = ADIM[tur];
-        const alt = Math.floor(simdi / kat) * kat; const ust = alt + kat < KARE ? alt + kat : alt; const k = (simdi - alt) / kat;
-        const tam = acik.has(alt) && acik.has(ust);
-        const a = tam ? alt : enYakin(simdi);
+        // Kareler harmanlanmaz: üst üste binen bıçak kenarları bulanık görünür
+        const o = Math.round(simdi);
+        const a = acik.has(o) ? o : enYakin(simdi);
         if (a < 0) return;
-        const im = `${a}|${tam ? k.toFixed(2) : 0}|${fx.toFixed(4)}|${fy.toFixed(4)}`;
+        const im = `${a}|${fx.toFixed(4)}|${fy.toFixed(4)}`;
         if (im === sonCizim) return;
         sonCizim = im;
         // Fareyle çok hafif kayma: derinlik hissi
@@ -113,11 +111,9 @@ function kur(tuval, bolum, kare) {
         ctx.globalAlpha = 1;
         ctx.clearRect(0, 0, W, H); // son karelerde açıklığın içi saydam
         ctx.drawImage(acik.get(a), x, y, gw, gh);
-        if (tam && k > 0.02) { ctx.globalAlpha = k; ctx.drawImage(acik.get(ust), x, y, gw, gh); }
         // Saydam karelerde açıklığın içi: girişin sonunda sayfa karanlığa gömülür, son halkada geri gelir
-        const f = tam ? simdi : a;
-        const karanlik = f < 24 ? Math.max(0, (f - 15) / 9) : Math.min(1, Math.max(0, (141 - f) / 18));
-        if (karanlik > 0 && (f < 25 || f >= 119)) {
+        const karanlik = a < 48 ? Math.max(0, (a - 30) / 18) : Math.min(1, Math.max(0, (165 - a) / 18));
+        if (karanlik > 0 && (a < 49 || a >= 143)) {
             ctx.globalAlpha = karanlik;
             ctx.globalCompositeOperation = 'destination-over';
             ctx.fillStyle = '#000';
@@ -130,19 +126,16 @@ function kur(tuval, bolum, kare) {
         raf = 0;
         const dt = Math.min(0.05, (t - t0) / 1000 || 0.016); t0 = t;
         const h = kare.current;
-        if (Math.abs(h - sonHedef) > 0.001) { yon = h > sonHedef ? 1 : -1; durmaAni = t; sonHedef = h; }
-        // Kaydırma durunca tam bir karede dinlenir; iki kare üst üste binmiş kalmaz
-        const kat = ADIM[tur];
-        const hedef = t - durmaAni > 140 ? Math.min(Math.round(h / kat) * kat, Math.floor((KARE - 1) / kat) * kat) : h;
-        const fark = hedef - simdi;
-        simdi = Math.abs(fark) < 0.004 ? hedef : simdi + fark * (1 - Math.exp(-dt * 12));
+        if (Math.abs(h - sonHedef) > 0.001) { yon = h > sonHedef ? 1 : -1; sonHedef = h; }
+        const fark = h - simdi;
+        simdi = Math.abs(fark) < 0.004 ? h : simdi + fark * (1 - Math.exp(-dt * 12));
         fx += (hx - fx) * Math.min(1, dt * 3); fy += (hy - fy) * Math.min(1, dt * 3);
 
-        const o = Math.round(simdi / kat) * kat;
+        const o = Math.round(simdi);
         coz(o); // önce görünen kare, sonra gidilen yön
         for (let n = 1; n <= 9; n += 1) {
-            coz(Math.max(0, Math.min(KARE - 1, o + n * kat * yon)));
-            if (n <= 3) coz(Math.max(0, Math.min(KARE - 1, o - n * kat * yon)));
+            coz(Math.max(0, Math.min(KARE - 1, o + n * yon)));
+            if (n <= 3) coz(Math.max(0, Math.min(KARE - 1, o - n * yon)));
         }
         if (acik.size > 16) {
             const uzak = [...acik.keys()].sort((a, b) => Math.abs(b - o) - Math.abs(a - o));

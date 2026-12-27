@@ -32,7 +32,7 @@ const KUNYE = [
 const EKRAN = 6;
 const oran = ([x, y]) => [(1 + x * 4) / EKRAN, y];
 // Kaydırma -> film karesi. Metin okunurken film neredeyse durur, aralarda halka açılır.
-const YOL = [[0, 0], ...[[0, 24], [0.13, 32], [0.31, 68], [0.45, 76], [0.63, 112], [0.77, 120], [0.9, 141], [1, 141]].map(oran), [1, 161]];
+const YOL = [[0, 0], ...[[0, 48], [0.13, 56], [0.31, 92], [0.45, 100], [0.63, 136], [0.77, 144], [0.9, 165], [1, 165]].map(oran), [1, 205]];
 const kareBul = (p) => {
     const i = Math.max(1, YOL.findIndex(([x]) => p <= x));
     const [x0, y0] = YOL[i - 1]; const [x1, y1] = YOL[i];
@@ -84,7 +84,7 @@ const About = () => {
             {/* Menü, giriş geçişinin bittiği yere götürür; sayfa rengi açık halkadan koyusuna geçerken döner */}
             <div className="hak-hedef" id="hakkimda" />
             <div className="hak-renk" data-renk="gece" />
-            <div className="hak-sahne" style={{ '--ilk-kare': 'url(/gecit/d/000.webp)' }}>
+            <div className="hak-sahne" style={{ '--ilk-kare': 'url(/gecit/d/138.webp)' }}>
                 {!azaltildi && <GecitFilmi kare={kare} />}
                 <h2 id="hakkimda-baslik" className={`bolum-etiket hak-etiket ${basladi && durum < 3.5 ? 'hak-etiket--acik' : ''}`}>
                     <span aria-hidden="true">M.B./ </span><span>Hakkımda</span>
