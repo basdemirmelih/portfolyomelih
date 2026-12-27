@@ -4,7 +4,7 @@ import { araDurum } from './gecitCizer';
 // 4 kısa bilgiler, 5 Çalışmalar. İki durak arası her zaman 1'dir.
 
 // Durakların bölüm başından uzaklığı, sahne boyu cinsinden
-export const DURAKLAR = [0, 1, 2.52, 3.8, 4.8, 6];
+const DURAKLAR = [0, 1, 2.52, 3.8, 4.8, 6];
 
 export const durakKonumu = (v) => { // sahne boyu -> durak birimi
     if (v <= 0) return v;

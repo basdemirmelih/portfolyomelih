@@ -7,19 +7,18 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 // her şeyi yeniden hesaplamak sabitlenen bölümü zıplatıyordu; yalnızca gerçek boyut değişimleri sayılır.
 ScrollTrigger.config({ ignoreMobileResize: true });
 
-// Lenis örneği App içinde kurulur; menü ve "başa dön" buradan erişir.
-// programli: menü bağlantısıyla yapılan kaydırma sürerken true (kaydırma kilidi bunu yakalamaz).
+// lenis: tekerleğin akıcı kaydırması, yalnızca bilgisayarda (App.js kurar); telefonda hep null.
+// programli: menü bağlantısıyla yapılan kaydırma sürerken true.
 // sahne: Yetenekler'in durakları (ParticleStage kurar, duraklar.js kullanır).
-// kilitli(): bilgisayarda Yetenekler'in kilidi bir alana gidiyor mu. sarmal: sayfayı şu an duraklar.js sürüyor.
-export const kaydirici = { lenis: null, programli: false, sahne: null, kilitli: () => false, sarmal: false };
+export const kaydirici = { lenis: null, programli: false, sahne: null };
 
 export const hareketAzalt = () =>
     typeof window !== 'undefined' &&
     window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Menüyle varılan yerde sayfa sabit kalsın. Lenis'in kilidi yol bitince açılıyor; o sırada hâlâ gelen
-// tekerlek/trackpad ataleti sayfayı hedeften uzağa itiyordu ("yarım kalıyor"). Yol boyunca ve ardından
+// Menüyle varılan yerde sayfa sabit kalsın: yol boyunca hâlâ gelen tekerlek/trackpad ataleti sayfayı hedeften
+// uzağa itiyordu ("yarım kalıyor"). Yol boyunca ve ardından
 // atalet bitene kadar tekerlek olayları yutulur. Atalet hep küçülür: olaylar kesilince ya da yeniden
 // güçlenince ziyaretçi bilerek kaydırıyor demektir ve kaydırma hemen geri verilir.
 let varis = 0; // 0: kapalı, Infinity: yolda, sayı: varış anı
@@ -40,30 +39,37 @@ if (typeof window !== 'undefined') {
     }, { passive: false, capture: true });
 }
 
+// Menü bağlantıları: hedefe tek, akıcı bir hareketle gider. Telefonda parmak değince olduğu yerde bırakır.
+const GIT_SURE = 1300; // ms
+let gitRaf = 0;
+const gitBitir = (sonVaris) => {
+    cancelAnimationFrame(gitRaf); gitRaf = 0;
+    kaydirici.programli = false; varis = sonVaris;
+};
+if (typeof window !== 'undefined') window.addEventListener('touchstart', () => { if (gitRaf) gitBitir(0); }, { passive: true, capture: true });
+
 export function git(hedef) {
-    let el = typeof hedef === 'string' ? document.querySelector(hedef) : hedef;
-    // Ekrana sabitlenmiş bölüm "zaten buradasın" der; başı, yerini tutan sarmalayıcıdır
-    el = el?.closest?.('.pin-spacer') || el;
-    if (kaydirici.lenis) {
-        kaydirici.programli = true;
-        varis = Infinity;
-        // lock: yolda gelen tekerlek/dokunmatik yüzey hareketi (ör. önceki kaydırmanın ataleti) menü
-        // kaydırmasını yarıda kesmesin. force: sembol sahnesinin kaydırma kilidi sürerken de çalışsın.
-        clearTimeout(kaydirici.bayrakZaman);
-        kaydirici.lenis.scrollTo(el ?? 0, {
-            duration: 1.4,
-            lock: true,
-            force: true,
-            onComplete: () => { kaydirici.programli = false; varis = performance.now(); },
-        });
-        // Bir aksilik olursa bayrak takılı kalmasın (süreden belirgin uzun: yol bitmeden düşmesin)
-        kaydirici.bayrakZaman = setTimeout(() => {
-            kaydirici.programli = false;
-            if (varis === Infinity) varis = 0;
-        }, 2400);
-    }
-    else if (el) el.scrollIntoView({ behavior: hareketAzalt() ? 'auto' : 'smooth' });
-    else window.scrollTo(0, 0);
+    const el = typeof hedef === 'string' ? document.querySelector(hedef) : hedef;
+    const yer = () => Math.min(
+        Math.round(typeof el === 'number' ? el : (el?.getBoundingClientRect().top ?? 0) + window.scrollY),
+        document.documentElement.scrollHeight - window.innerHeight,
+    );
+    const kaydir = (y) => window.scrollTo({ top: y, behavior: 'instant' });
+    if (hareketAzalt()) { kaydir(yer()); return; }
+    cancelAnimationFrame(gitRaf);
+    const { lenis } = kaydirici;
+    if (lenis?.isScrolling === 'smooth') lenis.scrollTo(window.scrollY, { immediate: true, force: true });
+    kaydirici.programli = true; varis = Infinity;
+    const y0 = window.scrollY; const y1 = yer();
+    let bas = 0;
+    const kare = (t) => {
+        bas = bas || t;
+        const p = Math.min(1, (t - bas) / GIT_SURE);
+        if (p >= 1) { kaydir(yer()); gitBitir(performance.now()); return; }
+        kaydir(y0 + (y1 - y0) * (p < 0.5 ? 8 * p ** 4 : 1 - ((2 - 2 * p) ** 4) / 2));
+        gitRaf = requestAnimationFrame(kare);
+    };
+    gitRaf = requestAnimationFrame(kare);
 }
 
 export { gsap, ScrollTrigger, useGSAP };

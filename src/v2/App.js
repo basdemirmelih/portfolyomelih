@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import Lenis from 'lenis';
 import Header from './Header';
 import Hero from './Hero';
 import ParticleStage from './ParticleStage';
@@ -11,24 +10,29 @@ import Zemin from './Zemin';
 import { gsap, ScrollTrigger, kaydirici, hareketAzalt } from '../lib/anim';
 import { renkYolculugu } from './renk';
 import { yazilarHazir } from './acilis';
+import { fareVar } from './tempo';
 
 function App() {
     const azalt = hareketAzalt();
     const [fontlar, setFontlar] = useState(false);
 
-    // Akıcı kaydırma; GSAP ile aynı saatte çalışır.
+    // Tekerleğin akıcı kaydırması; GSAP ile aynı saatte çalışır. Telefonda kurulmaz: orada işe yaramaz, üstelik
+    // dokunma dinleyicileri tarayıcıyı her parmak hareketinde betiği beklemeye zorlar ve kaydırma takılır.
     useEffect(() => {
-        if (azalt) return undefined;
-        const lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
-        kaydirici.lenis = lenis;
-        lenis.scrollTo(0, { immediate: true, force: true });
-        lenis.on('scroll', ScrollTrigger.update);
+        if (azalt || !fareVar()) return undefined;
+        let iptal = false; let lenis = null;
         const tik = (t) => lenis.raf(t * 1000);
-        gsap.ticker.add(tik);
-        gsap.ticker.lagSmoothing(0);
+        import('lenis').then(({ default: Lenis }) => {
+            if (iptal) return;
+            lenis = new Lenis({ lerp: 0.12, smoothWheel: true });
+            kaydirici.lenis = lenis;
+            gsap.ticker.add(tik);
+            gsap.ticker.lagSmoothing(0);
+        });
         return () => {
+            iptal = true;
             gsap.ticker.remove(tik);
-            lenis.destroy();
+            lenis?.destroy();
             kaydirici.lenis = null;
         };
     }, [azalt]);
@@ -40,7 +44,7 @@ function App() {
         document.fonts?.ready.then(() => ScrollTrigger.refresh()); // yazı tipi çok geç geldiyse
     }, []);
 
-    // Sabitlenen sahne kurulduktan sonra renk geçişleri ve tüm tetikleyiciler sayfa sırasına göre yeniden hesaplanır.
+    // Renk geçişleri kurulur ve tüm tetikleyiciler sayfa sırasına göre yeniden hesaplanır.
     useEffect(() => {
         if (!fontlar) return undefined;
         const temizle = renkYolculugu();

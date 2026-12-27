@@ -26,7 +26,6 @@ const KUNYE = [
     ['Eğitim', 'Balıkesir Üniversitesi, Bilgisayar Mühendisliği', '2023–2027'],
     ['Deneyim', 'CoreSynapseAI, CTI stajyeri', 'Temmuz–Eylül 2026'],
     ['Yarışma', 'Siber Vatan, CTF Türkiye finalisti'],
-    ['Diller', 'Türkçe (ana dil), İngilizce (A2)'],
 ];
 
 // Bölümün kaydırma yolu, ekran boyu cinsinden: 1 giriş + 4 hikâye + 1 çıkış.

@@ -1,11 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { acilisBitti } from './acilis';
 
-// Hangi kar dokusu kullanılsın: 'kar' (önceki doku + Igloo'daki gibi büyük kar tepeleri),
-// 'igloo' (üç katmanlı deneme) ya da
-// 'eski' (bir önceki tek katmanlı rölyef). Geri dönmek için yalnızca bunu değiştirmek yeterli.
-export const DOKU = 'kar';
-
 // Arka plan katmanları (hepsi sabit ve içeriğin altında):
 // kar-zemin: açık bölümlerde kar dokusu, kar-sis: üstte uzak sis.
 
@@ -16,7 +11,6 @@ const Zemin = () => {
     const zemin = useRef(null);
 
     useEffect(() => {
-        if (DOKU !== 'kar') return undefined;
         let iptal = false;
         // Yalnızca açık bölümlerde görünürler: açılıştan sonra sırayla inip çözülürler
         acilisBitti.then(async () => {
@@ -33,7 +27,7 @@ const Zemin = () => {
 
     return (
         <>
-            <div className="kar-zemin" ref={zemin} data-doku={DOKU} aria-hidden="true" />
+            <div className="kar-zemin" ref={zemin} aria-hidden="true" />
             <div className="kar-sis" aria-hidden="true" />
         </>
     );

@@ -128,12 +128,12 @@ function nisangah() {
     return mergeGeometries(parcalar.map(hazirla));
 }
 
-export const SEKIL_URETICILERI = [
-    () => yazi('MB', 0.42),
+// Sahne sırası: kalkan (tehdit istihbaratı) → nişangâh (zafiyet analizi) → </> (yazılım) → oyun kolu
+export const SEKILLER = [
     () => kalkan(),
+    () => nisangah(),
     () => yazi('</>', 0.38),
     () => oyunKolu(),
-    () => nisangah(),
 ];
 
 // Şeklin yüzeyinden "adet" kadar nokta ve normal örnekler.
@@ -150,19 +150,5 @@ export function ornekle(uretici, adet) {
         n.toArray(normal, i * 3);
     }
     geo.dispose();
-    return { konum, normal };
-}
-
-// Açılıştaki dağınık bulut.
-export function bulut(adet) {
-    const konum = new Float32Array(adet * 3);
-    const normal = new Float32Array(adet * 3);
-    const v = new THREE.Vector3();
-    for (let i = 0; i < adet; i += 1) {
-        v.randomDirection().multiplyScalar(3 + Math.random() * 6);
-        v.y = v.y * 0.6 + 3;
-        v.toArray(konum, i * 3);
-        v.randomDirection().toArray(normal, i * 3);
-    }
     return { konum, normal };
 }

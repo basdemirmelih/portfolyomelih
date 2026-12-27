@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollTrigger, hareketAzalt, kaydirici, git } from '../lib/anim';
+import { hareketAzalt, kaydirici, git } from '../lib/anim';
 import { desifre } from '../lib/belir';
 import { renk } from './renk';
 import { acilisBitti } from './acilis';
 
-// Sıra motor.js'teki SEKILLER ile aynıdır: kalkan, nişangâh, </>, oyun kolu.
+// Sıra sekiller.js'teki SEKILLER ile aynıdır: kalkan, nişangâh, </>, oyun kolu.
 const ALANLAR = [
     {
         kod: 'CTI',
@@ -37,114 +37,53 @@ const ALANLAR = [
 const SON = ALANLAR.length - 1;
 const aktifAlan = (q) => Math.max(0, Math.min(SON, Math.round(q * SON)));
 
+// Telefon kararı dokunmatik ekrana göre (ya da çok dar ekrana): dar bir bilgisayar penceresi telefon moduna
+// (az parçacık) düşmesin.
+const telefon = () => window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 700;
+
 const ParticleStage = ({ fontlarHazir }) => {
+    const sarmal = useRef(null);
     const bolum = useRef(null);
     const tuval = useRef(null);
     const motor = useRef(null);
+    const sahne = useRef(null); // sahnenin sayfadaki yeri ve gidilen alan
     const [aktif, setAktif] = useState(0);
-    const tetikRef = useRef(null); // alan sırası -> sayfadaki kaydırma konumu
     const azalt = hareketAzalt();
 
+    // Sahne CSS ile ekrana yapışır (v2.css: position sticky); burada yalnızca yeri ölçülür. Kaydırmayı duraklar.js sürer.
     useEffect(() => {
-        if (!fontlarHazir) return undefined;
-        // Telefon kararı dokunmatik ekrana göre (ya da çok dar ekrana): dar bir bilgisayar penceresi
-        // telefon moduna (az parçacık) düşmesin.
-        const mobil = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 700;
-
+        if (azalt) return undefined;
         // Telefonda son sembol, sabit sahnenin bitiminden önce gelir: oyun koluna da diğerleri kadar yer kalır.
-        const sonDurak = mobil ? 0.84 : 1;
-        const sahneYolu = (p) => Math.min(1, p / sonDurak);
-
-        let kilitHedef = null; // kaydırma kilidinin gittiği durak (kayma sürerken); aşağıda kullanılır
-        const tetik = azalt ? null : ScrollTrigger.create({
-            trigger: bolum.current,
-            start: 'top top',
-            // Telefonda dört alan arasında daha az kaydırma (ekranın 3,4 katı); masaüstünde 3,6 katı
-            end: () => `+=${window.innerHeight * (mobil ? 3.4 : 3.6)}`,
-            pin: true,
-            anticipatePin: 1,
-            invalidateOnRefresh: true,
-            onUpdate: (self) => {
-                // Kilit bir sonraki durağa giderken başlık hedefe göre seçilir (kaymanın ortasını beklemez)
-                const yeni = kilitHedef !== null && kilitHedef >= 0 ? kilitHedef : aktifAlan(sahneYolu(self.progress));
-                setAktif((a) => (a === yeni ? a : yeni));
-            },
-        });
-
-        // Telefonda duraklar.js bu sahneyi de sürer (bir parmak hareketi = bir alan): ilk üç alanın sayfadaki yeri ve
-        // parmağın gösterdiği alan. Alan hareketin başında seçilir, sayfanın oraya varması beklenmez.
-        if (tetik && mobil) {
-            kaydirici.sahne = {
-                yerler: () => [0, 1, 2].map((i) => tetik.start + (tetik.end - tetik.start) * sonDurak * (i / SON) + (i ? 0 : 1)),
-                hedefle: (i) => { kilitHedef = i; if (i !== null) setAktif(i); },
-            };
-        }
-
-        tetikRef.current = tetik && ((i) => tetik.start + (tetik.end - tetik.start) * sonDurak * (i / SON) + (i === 0 ? 1 : 0));
-
-        // Kaydırma kilidi (fareli bilgisayarlar): sayfanın başından sahnenin sonuna kadar her kaydırma
-        // hareketi sayfayı bir sonraki (ya da önceki) durağa oturtur. Duraklar: -1 = sayfa başı (ad),
-        // 0..SON = semboller. Geçiş, kayma başlar başlamaz kendi süresinde baştan sona oynar.
-        // Lenis ile birlikte çalışır (GSAP'in hazır snap'i Lenis'in akıcı kaydırmasıyla çakışıyordu).
-        let durak = window.scrollY < 5 ? -1 : null; // en son oturulan durak; bilinmiyorsa null
-        let cikiyor = false;     // sahnenin sonundan dışarı serbest kaydırma
-        let oncekiY = window.scrollY;
-        let lenisKapat = null;
-        let baglaZaman = 0;
-        const durakY = (i) => (i < 0 ? 0 : tetik.start + (tetik.end - tetik.start) * (i / SON));
-        const kilitle = (lenis, hedef) => {
-            kilitHedef = hedef;
-            if (hedef >= 0) setAktif(hedef);
-            lenis.scrollTo(durakY(hedef), {
-                // Ada dönüşte sayfa kristallerden önce yerine oturur (kristaller duran ada iner, adla
-                // birlikte havada kaymaz); addan kalkana giderken mesafe uzun, biraz daha uzun sürer.
-                duration: hedef < 0 ? 0.85 : (durak < 0 ? 1.3 : 1.1),
-                lock: true,
-                force: true,
-                easing: (x) => 1 - (1 - x) ** 3,
-                onComplete: () => {
-                    durak = hedef;
-                    // Dokunmatik yüzeyin ataletiyle gelen ek kaydırmalar bir sonraki durağı tetiklemesin
-                    setTimeout(() => { kilitHedef = null; oncekiY = lenis.scroll; }, 380);
-                },
-            });
+        const sonDurak = telefon() ? 0.84 : 1;
+        const s = {
+            bas: 0, yol: 1, hedef: null, // hedef: gidilen alan (-1: ad); null: konuma göre
+            ilerleme: (y) => Math.max(0, Math.min(1, (y - s.bas) / s.yol / sonDurak)),
+            durak: (i) => s.bas + (s.yol * sonDurak * i) / SON,
         };
-        const kaydirmaKilidi = (lenis) => {
-            if (!tetik) return;
-            const y = lenis.scroll;
-            const yon = Math.sign(y - oncekiY);
-            oncekiY = y;
-            // Sarmaldan geliniyor (duraklar.js): son alana varınca orada durulur
-            if (kaydirici.sarmal) { durak = y < tetik.end + 3 ? SON : null; cikiyor = false; return; }
-            // Menü bağlantısıyla yapılan kaydırma kilide takılmaz. Kilit o sırada bir durağa gidiyorsa
-            // menü kaydırması onu geçersiz kılar: kilidin bitişi hiç gelmeyeceği için burada bırakılır.
-            if (kaydirici.programli) { durak = null; kilitHedef = null; return; }
-            if (kilitHedef !== null || !yon) return;
-            if (y > tetik.end + 1) { durak = null; cikiyor = false; return; }
-            if (cikiyor) return;
-            let hedef;
-            if (durak === null) {
-                // Durak bilinmiyor (aşağıdan geri gelindi, menüyle atlandı): hareket yönündeki ilk durak
-                const duraklar = [];
-                for (let i = -1; i <= SON; i += 1) duraklar.push(i);
-                hedef = yon > 0
-                    ? duraklar.find((i) => durakY(i) > y + 3)
-                    : [...duraklar].reverse().find((i) => durakY(i) < y - 3);
-                if (hedef === undefined) return;
-            } else {
-                if (Math.abs(y - durakY(durak)) < 3) return;
-                hedef = durak + yon;
-                if (hedef < -1) return;
-                if (hedef > SON) { cikiyor = true; durak = null; return; } // sondan serbest çıkış
-            }
-            kilitle(lenis, hedef);
+        sahne.current = s;
+        const olc = () => {
+            s.bas = Math.round(sarmal.current.getBoundingClientRect().top + window.scrollY);
+            s.yol = Math.max(1, sarmal.current.offsetHeight - bolum.current.offsetHeight);
         };
-        const bagla = () => {
-            if (!kaydirici.lenis) { baglaZaman = setTimeout(bagla, 200); return; }
-            lenisKapat = kaydirici.lenis.on('scroll', kaydirmaKilidi);
+        const sec = () => { if (s.hedef === null) setAktif(aktifAlan(s.ilerleme(window.scrollY))); };
+        kaydirici.sahne = {
+            yerler: () => { olc(); return [0, 1, 2].map(s.durak); },
+            // Alan hareketin başında seçilir, sayfanın oraya varması beklenmez
+            hedefle: (i) => { s.hedef = i; if (i === null) sec(); else if (i >= 0) setAktif(i); },
         };
-        if (tetik && !mobil) { bagla(); kaydirici.kilitli = () => kilitHedef !== null; }
+        olc();
+        window.addEventListener('resize', olc);
+        window.addEventListener('scroll', sec, { passive: true });
+        return () => {
+            kaydirici.sahne = null; sahne.current = null;
+            window.removeEventListener('resize', olc);
+            window.removeEventListener('scroll', sec);
+        };
+    }, [azalt]);
 
+    useEffect(() => {
+        if (!fontlarHazir || azalt) return undefined;
+        const mobil = telefon();
         const giris = document.getElementById('basa');
         // Ad, parçacıklara dönüşürken satır satır söner. Opaklık her satıra ayrı yazılır: satırlar kendi
         // katmanındadır (v2.css), böylece sönme ekran kartında olur ve büyük degrade yazı yeniden boyanmaz.
@@ -155,18 +94,17 @@ const ParticleStage = ({ fontlarHazir }) => {
         // sayfa düzenini yeniden hesaplamaya zorluyordu); yalnızca boyut değişince güncellenir.
         let girisYuk = giris ? giris.offsetHeight : window.innerHeight;
         const girisOlc = () => { girisYuk = giris ? giris.offsetHeight : window.innerHeight; };
-        ScrollTrigger.addEventListener('refresh', girisOlc);
+        window.addEventListener('resize', girisOlc);
 
         const kaydirma = () => {
             const y = window.scrollY;
-            const sahne = tetik ? sahneYolu(tetik.progress) : 0;
-            const sonrasi = tetik ? Math.max(0, y - tetik.end) : 0;
+            const s = sahne.current;
             return {
                 scrollY: y,
-                hedef: kilitHedef, // kilit bir durağa giderken hedef sembol (yoksa null)
+                hedef: s.hedef, // bir durağa gidilirken hedef sembol (yoksa null)
                 giris: Math.min(1, y / girisYuk),
-                sahne: tetik && y >= tetik.start ? Math.max(sahne, 0.0001) : 0,
-                sonrasi,
+                sahne: y >= s.bas ? Math.max(s.ilerleme(y), 0.0001) : 0,
+                sonrasi: Math.max(0, y - s.bas - s.yol),
                 isimOpaklik: (o) => {
                     if (!isimSatirlari.length) return;
                     // Uç değerler (0 ve 1) her zaman yazılır: yazı yarım saydam ya da bulanık takılı kalmasın
@@ -182,26 +120,17 @@ const ParticleStage = ({ fontlarHazir }) => {
         };
 
         let iptal = false;
-        if (!azalt) {
-            // Dosya hemen iner, kurulum (ekran kartı hazırlığı) açılış animasyonunu bekler
-            Promise.all([import('./particles/motor'), acilisBitti]).then(([{ motorKur }]) => {
-                if (iptal) return;
-                if (!tuval.current) return;
-                motor.current = motorKur(tuval.current, { renk, kaydirma, mobil, hareketAzalt: azalt });
-            });
-        }
+        // Dosya hemen iner, kurulum (ekran kartı hazırlığı) açılış animasyonunu bekler
+        Promise.all([import('./particles/motor'), acilisBitti]).then(([{ motorKur }]) => {
+            if (iptal || !tuval.current) return;
+            motor.current = motorKur(tuval.current, { renk, kaydirma, mobil });
+        });
 
         return () => {
             iptal = true;
-            kaydirici.sahne = null;
-            kaydirici.kilitli = () => false;
-            clearTimeout(baglaZaman);
-            if (typeof lenisKapat === 'function') lenisKapat();
             motor.current?.yokEt();
             motor.current = null;
-            ScrollTrigger.removeEventListener('refresh', girisOlc);
-            tetikRef.current = null;
-            tetik?.kill(true); // sabitlemeyi geri al: bölüm DOM'daki yerine döner
+            window.removeEventListener('resize', girisOlc);
             isimSatirlari.forEach((el) => { el.style.opacity = ''; el.style.filter = ''; });
         };
     }, [fontlarHazir, azalt]);
@@ -213,16 +142,15 @@ const ParticleStage = ({ fontlarHazir }) => {
 
     // İlerleme çizgisindeki dört parça, ilgili alana götürür
     const alanaGit = (i) => {
-        if (tetikRef.current) git(tetikRef.current(i));
+        if (sahne.current) git(sahne.current.durak(i));
     };
 
     return (
         <>
             <div className="parcacik-tuval" ref={tuval} aria-hidden="true" />
-            {/* ScrollTrigger sabitlerken bölümü bir "pin-spacer" içine taşır. Sarmalayıcı sayesinde React
-                kaldırma sırasında hep kendi bildiği düğümü kaldırır (yoksa removeChild hatası). */}
-            <div className="sahne-sarmal">
-            <section className="sahne" id="yetkinlikler" ref={bolum} data-renk="sis" aria-labelledby="sahne-baslik">
+            {/* Sarmalayıcı kaydırma yolunu verir, sahne onun içinde ekrana yapışır (sticky) */}
+            <div className="sahne-sarmal" id="yetkinlikler" ref={sarmal} data-renk="sis">
+            <section className="sahne" ref={bolum} aria-labelledby="sahne-baslik">
                 <div className="sahne-ic">
                     <div className="sahne-yazi">
                         <h2 id="sahne-baslik" className="sahne-ust">Neler yapıyorum</h2>

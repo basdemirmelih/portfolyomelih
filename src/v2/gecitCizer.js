@@ -6,7 +6,6 @@ const BICAK = 14;
 const ARALIK = 6.5; // halkalar arası derinlik
 const GIRIS = 48; const BEKLE = 8; const AC = 36; const SON_AC = 22; const CIKIS = 48;
 const ORAN = { yatay: 16 / 9, dikey: 9 / 16 };
-export const KARE = GIRIS + 3 * BEKLE + 2 * AC + SON_AC + CIKIS;
 
 const TEPE = `
 precision highp float;

@@ -2,23 +2,20 @@ import * as THREE from 'three';
 import { VERTEX, FRAGMENT, PARLAMA_FRAGMENT } from './shaders';
 import { isimOrnekle } from './isimOrnekle';
 import { simKur } from './alan';
-import { SEKIL_URETICILERI, ornekle } from '../../three/sekiller';
+import { SEKILLER, ornekle } from '../../three/sekiller';
 
 const egri = (t) => t * t * (3 - 2 * t);
 const sinirla = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
-// Sahne sırası: kalkan (tehdit istihbaratı) → nişangâh (zafiyet analizi) → </> (yazılım) → oyun kolu
-const SIRA = [1, 4, 2, 3]; // SEKIL_URETICILERI içindeki karşılıkları
-export const SEKILLER = SIRA.map((u) => SEKIL_URETICILERI[u]);
 const SON = SEKILLER.length - 1;
 
 // Sabit sahnedeki ilerleme (0..1) hangi şeklin hedef olduğunu verir (her şeklin kendi durağı var:
 // 0, 1/3, 2/3, 1). ParticleStage.js başlıkları aynı hesapla seçer.
-export const aktifSekil = (q) => Math.max(0, Math.min(SON, Math.round(q * SON)));
+const aktifSekil = (q) => Math.max(0, Math.min(SON, Math.round(q * SON)));
 // Bir geçişin süresi (sn): dağılma, girdap ve toplanma
-const GECIS_SURE = 1.5;
+const GECIS_SURE = 1.15;
 // Ad ↔ kalkan geçişinin süresi (sn): ad dağılır, girdapla kalkana akar
-const GIRIS_SURE = 1.7;
+const GIRIS_SURE = 1.5;
 // Taneler ada varınca yazının belirme ve tanelerin içinde eriyip gitme süresi (sn)
 const YAZI_SURE = 0.9;
 // Fare/dokunuş bittikten sonra simülasyonun çalışmaya devam ettiği süre (sn): fırtına bu sürede söner
@@ -37,7 +34,7 @@ function renkOku(hedef, deger) {
 
 // Parçacık motoru: sabit tam ekran tuval. Hangi şekilden hangisine, ne kadar geçildiğini
 // her karede kaydırma konumundan hesaplar; böylece geri kaydırınca da doğru çalışır.
-export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
+export function motorKur(kap, { renk, kaydirma, mobil }) {
     let renderer;
     try {
         renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: 'high-performance' });
@@ -67,7 +64,7 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
     // requestIdleCallback olmayan tarayıcılarda (iOS Safari) hazırlık, kaydırma durunca yapılır;
     // aksi halde şekil hazırlanırken kaydırma takılırdı.
     let sonKaydirma = 0;
-    const kaydirildi = () => { sonKaydirma = performance.now(); };
+    const kaydirildi = () => { sonKaydirma = performance.now(); uyandir(); };
     window.addEventListener('scroll', kaydirildi, { passive: true });
     const bosta = window.requestIdleCallback
         ? (f) => window.requestIdleCallback(f, { timeout: 1500 })
@@ -90,7 +87,7 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
         isci = new Worker(new URL('./sekil.worker.js', import.meta.url));
         isci.onmessage = ({ data }) => { onbellek[data.i] = { konum: data.konum, normal: data.normal }; };
         isci.onerror = () => { isci?.terminate(); isci = null; sonrakiniHazirla(1); };
-        isci.postMessage({ adet: ADET, isler: SIRA.slice(1).map((u, j) => ({ i: j + 1, u })) });
+        isci.postMessage({ adet: ADET, isler: SEKILLER.map((_, i) => i).slice(1) });
     } catch (e) {
         isci = null;
         sonrakiniHazirla(1);
@@ -174,7 +171,7 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
     let sim = null;
     // Dokunmatikte kurulmaz: parmakla kaydırırken taneler dağılmaz, ekran kartı da boşa çalışmaz.
     const dokunmatik = window.matchMedia('(pointer: coarse)').matches;
-    if (!hareketAzalt && !dokunmatik) {
+    if (!dokunmatik) {
         try { sim = simKur(renderer, { geo, u, adet: ADET, mobil }); } catch (e) { sim = null; }
     }
     if (sim) { u.uSimVar.value = 1; parlama.visible = true; }
@@ -310,6 +307,9 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
         u.uMaxSize.value = 9 * dpr;
     };
 
+    // Sahne ekrandan çıkınca döngü durur, sonraki kaydırmada yeniden başlar
+    const uyu = () => { cancelAnimationFrame(raf); raf = 0; };
+    const uyandir = () => { if (!raf && !iptal) raf = requestAnimationFrame(kare); };
     const kare = (simdiT = 0) => {
         raf = requestAnimationFrame(kare);
         const k = kaydirma();
@@ -320,7 +320,7 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
             bekleyen += t - oncekiT;
             donuk = true;
             const o = 1 - sinirla(k.sonrasi / (H * 0.45));
-            if (o === gorunurlukSon) return;
+            if (o === gorunurlukSon) { if (o === 0) uyu(); return; }
             gorunurlukSon = o;
             kap.style.opacity = String(o);
             kap.style.transform = `translate3d(0, ${cizilenFazla - k.sonrasi}px, 0)`;
@@ -333,6 +333,7 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
             if (!mobil) k.isimOpaklik(0);
             Object.assign(gecis, { a: SON, b: SON, p: 1, hedef: SON });
             oncekiT = t;
+            uyu();
             return;
         }
         const wpp = gorunur.h / H; // bir pikselin dünya birimi
@@ -355,18 +356,18 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
         let isimOpaklik = 1;
         if (k.sahne <= 0) Object.assign(gecis, { a: 0, b: 0, p: 1, hedef: 0 });
 
-        // Ad ↔ kalkan geçişi. Kaydırma kilidi bir durağa giderken (k.hedef: -1 = ad, 0.. = semboller)
-        // geçiş kendi süresinde sabit hızla baştan sona oynar; yarıda kalmaz. Kilit yokken (menüyle
-        // atlama vb.) kaydırma konumunu yumuşakça izler.
+        // Ad ↔ kalkan geçişi. Bir durağa gidilirken (k.hedef: -1 = ad, 0.. = semboller) ve durakta dururken
+        // geçiş kendi süresinde sabit hızla baştan sona oynar; yarıda kalmaz. Arada (menüyle atlama vb.)
+        // kaydırma konumunu yumuşakça izler.
         const kareSn = Math.min(0.1, Math.max(0, t - oncekiT));
         const oncekiGirisP = girisP;
-        if (k.hedef !== null && k.hedef !== undefined) {
-            const h = k.hedef >= 0 ? 1 : 0;
+        const yerinde = k.sahne > 0 ? 1 : egri(sinirla((k.giris - 0.06) / 0.86));
+        if (k.hedef !== null || yerinde === 0 || yerinde === 1) {
+            const h = k.hedef !== null ? (k.hedef >= 0 ? 1 : 0) : yerinde;
             const adim = kareSn / GIRIS_SURE;
             girisP += Math.max(-adim, Math.min(adim, h - girisP));
         } else {
-            const h = k.sahne > 0 ? 1 : egri(sinirla((k.giris - 0.06) / 0.86));
-            girisP += (h - girisP) * (1 - Math.exp(-kareSn * 6));
+            girisP += (yerinde - girisP) * (1 - Math.exp(-kareSn * 6));
         }
         // Geçişin yönü: ada mı iniliyor (girisP azalıyor) yoksa addan mı kalkılıyor
         if (girisP < oncekiGirisP - 1e-6) adaIniyor = true;
@@ -416,18 +417,18 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
         } else {
             // B) Sabit sahne: kaydırma yalnızca hangi şeklin hedef olduğunu belirler. Hedef değişince
             // geçiş kaydırmayı beklemeden kendi süresinde baştan sona oynar; sonunda şekil tam oluşur.
-            // Kaydırma kilidi bir durağa giderken hedef hemen bellidir: geçiş kayma ile aynı anda başlar
-            const hedef = k.hedef ?? aktifSekil(k.sahne);
+            // Bir durağa gidilirken hedef hemen bellidir: geçiş kayma ile aynı anda başlar
+            const hedef = Math.max(0, k.hedef ?? aktifSekil(k.sahne));
             const dt = Math.min(0.1, Math.max(0, t - oncekiT));
-            if (hedef !== gecis.hedef) {
-                if (gecis.p >= 1) { gecis.a = gecis.b; gecis.b = hedef; gecis.p = 0; }
-                else if (hedef === gecis.a) { gecis.a = gecis.b; gecis.b = hedef; gecis.p = 1 - gecis.p; } // geri dönüş
-                else gecis.b = hedef; // yoldaki taneler yeni hedefe yönelir
-                gecis.hedef = hedef;
-            }
+            gecis.hedef = hedef;
+            if (gecis.p <= 0) gecis.b = gecis.a; // geri dönüş tamamlandı
             if (gecis.a === gecis.b) gecis.p = 1;
+            if (gecis.p >= 1 && hedef !== gecis.b) { gecis.a = gecis.b; gecis.b = hedef; gecis.p = 0; }
             if (ciftYukle(gecis.a, gecis.b)) {
-                gecis.p = Math.min(1, gecis.p + dt / GECIS_SURE);
+                // Yoldayken geri dönülürse geçiş geriye oynar. Başka bir şekle gidiliyorsa taneler yön değiştirip
+                // sıçramasın diye önce bu geçiş hızla biter, sonraki onun bittiği yerden başlar.
+                const yon = hedef === gecis.b ? 1 : hedef === gecis.a ? -1 : 2.6;
+                gecis.p = sinirla(gecis.p + (yon * dt) / GECIS_SURE);
                 ilerleme = gecis.p;
             }
             // Sonraki şekil henüz hazır değilse mevcut şekil sabit kalır, hazır olunca geçiş başlar
@@ -451,7 +452,7 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
         // şekil kameraya çevrilir ve bu tam karşıdan bakışın etrafında yavaşça sağa sola salınır.
         const bakis = Math.atan2(-sekilKaydir.x, kamera.position.z);
         // Salınım ölçülü (~10°): büyük salınım "sallanan oyuncak" hissi veriyordu
-        u.uDonus.value = bakis + (hareketAzalt ? 0 : Math.sin(t * 0.32) * (dar ? 0.12 : 0.18));
+        u.uDonus.value = bakis + Math.sin(t * 0.32) * (dar ? 0.12 : 0.18);
         // Simülasyon yalnızca fare/dokunuş varken ve fırtına sönene kadar çalışır; boştayken 3 çizim
         // geçişi atlanır (telefonda pil ve ısınma için). Son doku kalır; sapmalar zaten sıfıra inmiştir.
         if (fare.icinde) sonEtkilesim = t;
@@ -493,9 +494,11 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
         if (opaklik > 0.001) { renderer.render(sahne, kamera); cizilenFazla = k.sonrasi; yukuOlc(simdiT); }
     };
     kare();
+    // Telefonda ilk çizimin hazırlığı (gölgelendirici derleme, veri yükleme) görünmezken, boştayken yapılır;
+    // ilk kaydırmaya kalınca o kaydırma takılıyordu.
+    if (mobil) bosta(() => { if (!iptal && gorunurlukSon <= 0) renderer.render(sahne, kamera); });
 
     return {
-        isimiYenile: () => { isimGecersiz = true; },
         yokEt: () => {
             iptal = true;
             isci?.terminate();

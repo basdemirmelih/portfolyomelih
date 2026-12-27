@@ -2,8 +2,7 @@ import { useEffect } from 'react';
 import { hareketAzalt } from './anim';
 
 // Bölüm içeriği ekrana girince belirir. JS yalnızca .belirdi sınıfını ekler; hareketin kendisi CSS
-// geçişidir (v2.css, "Beliriş"). ScrollTrigger yerine IntersectionObserver: üstteki sabitlenen bölüm
-// sonradan uzadığı için ScrollTrigger konumları açılışta yanlış olabiliyor ve animasyon erken oynuyordu.
+// geçişidir (v2.css, "Beliriş").
 export function useBelir(kok, acildi) {
     useEffect(() => {
         const gozlemci = new IntersectionObserver((girdiler) => {

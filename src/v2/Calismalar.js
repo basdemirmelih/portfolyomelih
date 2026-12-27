@@ -14,9 +14,9 @@ const KARTLAR = [
     },
     {
         id: 'CTF', tur: 'basari', ust: 'Yarışma', buyuk: 'Final', buyukAlt: '',
-        baslik: 'Siber Vatan', rol: 'CTF Türkiye finalisti', tarih: 'Türkiye finali',
+        baslik: 'Siber Vatan', rol: 'CTF Türkiye finalisti', tarih: 'Eğitim ve yarışma',
         metin: 'Siber Vatan programında CTF yarı finalini geçip Türkiye finaline kaldım.',
-        etiketler: ['CTF', 'Türkiye finali'],
+        etiketler: ['CTF'],
     },
     {
         id: 'OYUN', tur: 'calisma', ust: 'GameJam', buyuk: '3.', buyukAlt: 'derece',
@@ -32,17 +32,25 @@ const KARTLAR = [
     },
     {
         id: 'HACK', tur: 'basari', ust: 'Hackathon', buyuk: '1.', buyukAlt: 'derece',
-        baslik: 'TREX × Uludağ Üni.', rol: 'Yapay Zekâ Hackathonu', tarih: 'Birincilik',
-        metin: 'TREX ile Uludağ Üniversitesi’nin Yapay Zekâ Hackathonu’nda ekibimle birinci olduk.',
+        baslik: 'TREX × Uludağ Üni.', rol: 'Yapay Zekâ Hackathonu', tarih: 'Takım çalışması',
+        metin: 'TREX ve Uludağ Üniversitesi’nin hackathonunda ekibimle birinci olduk.',
         etiketler: ['Yapay zekâ', 'Takım'],
     },
     {
-        id: 'EGT', tur: 'basari', ust: 'Eğitim', buyuk: 'SEC', buyukAlt: '',
-        baslik: 'Siber güvenlik eğitimi', rol: 'Balıkesir Büyükşehir Belediyesi', tarih: 'Sertifika',
-        metin: 'Balıkesir Büyükşehir Belediyesi Teknoloji Eğitim Merkezi’nin siber güvenlik eğitimi.',
-        etiketler: ['Siber güvenlik', 'Sertifika'],
+        id: 'EGT', tur: 'basari', ust: 'Eğitim', buyuk: 'Belge', buyukAlt: '',
+        baslik: 'Siber güvenlik', rol: 'Balıkesir Büyükşehir Belediyesi', tarih: 'Tamamlandı',
+        metin: 'Teknoloji Eğitim Merkezi’ndeki siber güvenlik eğitimini tamamladım.',
+        etiketler: ['Sertifika'],
     },
 ];
+
+// Sağ üst köşe: kartın çevrilebildiğini gösterir
+const Cevir = () => (
+    <svg className="rozet-cevir" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M20 11a8 8 0 0 0-14.5-3.5L4 9" /><path d="M4 4.5V9h4.5" />
+        <path d="M4 13a8 8 0 0 0 14.5 3.5L20 15" /><path d="M20 19.5V15h-4.5" />
+    </svg>
+);
 
 const Rozet = ({ k, cevrik, olaylar }) => (
     <div
@@ -56,19 +64,18 @@ const Rozet = ({ k, cevrik, olaylar }) => (
         <div className="rozet-ic">
             <div className="rozet-yuz rozet-on" aria-hidden={cevrik}>
                 <span className="rozet-yuva" />
-                <p className="rozet-ust"><span>Erişim / {k.ust}</span><b>{k.id}</b></p>
+                <p className="rozet-ust"><span>{k.ust}</span><Cevir /></p>
                 <p className="rozet-buyuk">{k.buyuk}{k.buyukAlt && <small>{k.buyukAlt}</small>}</p>
                 <p className="rozet-baslik">{k.baslik}</p>
                 <p className="rozet-rol">{k.rol}</p>
                 <span className="rozet-holo" />
                 <div className="rozet-dip">
-                    <span className="rozet-kimlik">MB-26-{k.id}</span>
                     <em>{k.tarih}</em>
                 </div>
             </div>
             <div className="rozet-yuz rozet-arka" aria-hidden={!cevrik}>
                 <span className="rozet-yuva" />
-                <p className="rozet-ust"><span>Dosya / {k.ust}</span><b>{k.id}</b></p>
+                <p className="rozet-ust"><span>{k.ust}</span><Cevir /></p>
                 <p className="rozet-arka-baslik">{k.baslik}</p>
                 <p className="rozet-metin">{k.metin}</p>
                 <div className="rozet-arka-dip">

@@ -33,10 +33,8 @@
 html { -webkit-text-size-adjust: 100%; }
 html.lenis, html.lenis body { height: auto; }
 /* Telefonda duraklar arasında kaydırmayı duraklar.js sürer; iki parmakla büyütme açık kalır */
-html.durakli, .durakli body, .durakli main, .durakli main * { touch-action: pinch-zoom; }
-.durakli .askilar-sira > ul, .durakli .askilar-sira > ul * { touch-action: pan-x pinch-zoom; }
-.lenis.lenis-smooth { scroll-behavior: auto !important; }
-.lenis.lenis-stopped { overflow: hidden; }
+html.durakli { touch-action: pinch-zoom; }
+html.durakli .askilar-sira > ul { touch-action: pan-x pinch-zoom; }
 
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -117,16 +115,9 @@ p, h1, h2, h3, dl, dd { margin: 0; }
     transition: transform var(--orta) var(--yavas);
 }
 .kare-link:hover span { transform: translateX(6px) rotate(45deg); }
-.kare-link--dugme { background: none; border: 0; padding: 0; cursor: pointer; align-self: flex-start; }
 
 .harf-kap { display: inline-block; overflow: hidden; vertical-align: top; padding: .22em 0 .04em; margin: -.22em 0 -.04em; }
 .harf { display: inline-block; }
-
-/* Büyük başlık yazısına hafif dikey ton: düz beyaz yerine kemikten küle */
-.ton-yazi {
-    background: linear-gradient(180deg, var(--yazi) 45%, color-mix(in srgb, var(--yazi) 62%, var(--zemin)));
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-}
 
 .durum-nokta {
     width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
@@ -349,7 +340,6 @@ p, h1, h2, h3, dl, dd { margin: 0; }
     font-size: clamp(.82rem, 1vw, 1rem); line-height: 1.35;
     text-transform: uppercase;
 }
-.cv-link { margin-top: 1.4rem; }
 .giris-baglantilar { display: flex; flex-wrap: wrap; gap: .8rem 1.8rem; margin-top: 1.4rem; }
 .kare-link--ince { font-weight: 500; opacity: .7; }
 .kare-link--ince:hover { opacity: 1; }
@@ -385,9 +375,12 @@ p, h1, h2, h3, dl, dd { margin: 0; }
 }
 .parcacik-tuval canvas { display: block; width: 100% !important; height: 100% !important; }
 
-main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index: 2; }
+main > section:not(.giris), .sahne-sarmal { position: relative; z-index: 2; }
 
-.sahne { height: 100vh; height: 100svh; }
+/* Yetenekler: sahne ekrana yapışır, sarmalayıcının kalanı kaydırma yoludur (dört alan) */
+.sahne-sarmal { height: 460vh; height: calc(100svh + 360vh); }
+.sahne-sarmal > .sahne { position: sticky; top: 0; height: 100vh; height: 100svh; }
+@media (pointer: coarse), (max-width: 699px) { .sahne-sarmal { height: 440vh; height: calc(100svh + 340vh); } }
 .sahne-ic {
     position: relative; z-index: 2;
     height: 100%;
@@ -436,7 +429,7 @@ main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index:
     .sahne-sayac { margin-top: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .sahne { height: auto; }
+    .sahne-sarmal, .sahne-sarmal > .sahne { height: auto; position: relative; }
     .sahne-alanlar { gap: 3rem; }
     .sahne-alan { grid-area: auto; opacity: 1; transform: none; }
     .sahne-sayac, .sahne-ilerleme, .sahne-ipucu { display: none; }
@@ -600,7 +593,7 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
     font-size: var(--rf);
     --rx: 0deg; --ry: 0deg; --hx: 50%;
     position: relative; display: block;
-    width: 100%; aspect-ratio: .8;
+    width: 100%; aspect-ratio: .87;
     cursor: pointer; outline: none;
     transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
     transition: transform var(--orta) var(--cikis);
@@ -647,11 +640,11 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, .7), 0 1px 0 rgba(255, 255, 255, .18);
 }
 .rozet-ust {
-    display: flex; justify-content: space-between; gap: .5em;
-    font: 500 .6em var(--f-mono); letter-spacing: .06em; text-transform: uppercase;
+    display: flex; justify-content: space-between; align-items: center; gap: .5em;
+    font: 500 .66em var(--f-mono); letter-spacing: .06em; text-transform: uppercase;
 }
 .rozet-ust span { opacity: .72; }
-.rozet-ust b { font-weight: 600; color: var(--kod-renk); }
+.rozet-cevir { flex: none; width: 1.55em; height: 1.55em; color: var(--kod-renk); }
 
 .rozet-buyuk {
     margin-top: auto;
@@ -660,13 +653,13 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
     font-size: min(2.6em, calc(var(--rozet-g) * .2)); line-height: .9;
     text-transform: uppercase; letter-spacing: -0.02em;
 }
-.rozet-buyuk small { white-space: nowrap; font: 500 calc(var(--rf) * .6) var(--f-mono); letter-spacing: .04em; opacity: .72; text-transform: none; }
+.rozet-buyuk small { white-space: nowrap; font: 500 calc(var(--rf) * .66) var(--f-mono); letter-spacing: .04em; opacity: .72; text-transform: none; }
 .rozet-baslik {
     margin-top: .75em;
     font-family: var(--f-genis); font-weight: 700; font-stretch: 112%;
-    font-size: .92em; line-height: 1.15;
+    font-size: .98em; line-height: 1.15;
 }
-.rozet-rol { margin-top: .2em; font-size: .74em; line-height: 1.35; opacity: .78; }
+.rozet-rol { margin-top: .2em; font-size: .8em; line-height: 1.35; opacity: .78; }
 
 /* Hologram şeridi: ışığı imlecin açısına göre yansıtır */
 .rozet-holo {
@@ -682,7 +675,7 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
 
 .rozet-dip {
     display: flex; align-items: baseline; justify-content: space-between; gap: .6em; margin-top: .6em;
-    font: 500 .58em var(--f-mono); letter-spacing: .04em;
+    font: 500 .66em var(--f-mono); letter-spacing: .04em;
 }
 .rozet-dip > * { white-space: nowrap; }
 .rozet-dip em { font-style: normal; opacity: .72; text-align: right; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -690,17 +683,17 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
 .rozet-arka-baslik {
     margin-top: .7em;
     font-family: var(--f-genis); font-weight: 700; font-stretch: 112%;
-    font-size: .9em; line-height: 1.15;
+    font-size: .98em; line-height: 1.15;
 }
 .rozet-metin {
-    margin-top: .45em; font-size: .68em; line-height: 1.42; opacity: .85;
+    margin-top: .45em; font-size: .76em; line-height: 1.42; opacity: .85;
     display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
     flex: 0 1 auto; min-height: 0;
 }
 /* Etiketler ve bağlantı her kartta aynı yerde: alt kenara yaslı */
 .rozet-arka-dip { margin-top: auto; padding-top: .5em; display: flex; flex-direction: column; gap: .5em; flex-shrink: 0; }
 .rozet-etiketler { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25em; }
-.rozet-etiketler li { font: 400 .58em var(--f-mono); padding: .12em .42em; border: 1px solid currentColor; border-radius: 999px; opacity: .8; white-space: nowrap; }
+.rozet-etiketler li { font: 400 .64em var(--f-mono); padding: .12em .42em; border: 1px solid currentColor; border-radius: 999px; opacity: .8; white-space: nowrap; }
 .rozet-link {
     align-self: flex-start;
     font-family: var(--f-genis); font-weight: 700; font-stretch: 125%;
@@ -833,28 +826,15 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
 }
 
 /* ============================================================
-   Zemin dokuları (Zemin.js). Hepsi kodla üretilir; görsel dosyası yok.
+   Zemin dokuları (Zemin.js); görseller araclar/kar-dokusu.js ile üretildi.
    --kar-goster: 0 koyu zemin, 1 açık zemin (renk.js zeminin parlaklığından hesaplar).
    ============================================================ */
-:root {
-    /* Igloo zemini: üç katman ışıkla gölgelenip çarpılarak birleştirilir.
-       1) büyük, yumuşak kar tepeleri  2) yatay rüzgâr izleri  3) ince kar tanesi */
-    --igloo-doku: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='1600'><filter id='z' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.0016 .0032' numOctaves='4' seed='21' stitchTiles='stitch' result='tepe'/><feDiffuseLighting in='tepe' lighting-color='%23ffffff' surfaceScale='16' diffuseConstant='1.32' result='t'><feDistantLight azimuth='235' elevation='38'/></feDiffuseLighting><feTurbulence type='fractalNoise' baseFrequency='.004 .02' numOctaves='3' seed='5' stitchTiles='stitch' result='ruzgar'/><feDiffuseLighting in='ruzgar' lighting-color='%23ffffff' surfaceScale='.55' diffuseConstant='1.18' result='r'><feDistantLight azimuth='235' elevation='62'/></feDiffuseLighting><feTurbulence type='fractalNoise' baseFrequency='.07' numOctaves='2' seed='9' stitchTiles='stitch' result='tane'/><feDiffuseLighting in='tane' lighting-color='%23ffffff' surfaceScale='.7' diffuseConstant='1.15' result='g'><feDistantLight azimuth='235' elevation='66'/></feDiffuseLighting><feBlend in='t' in2='r' mode='multiply' result='tr'/><feBlend in='tr' in2='g' mode='multiply' result='son'/><feColorMatrix in='son' type='matrix' values='.29 .57 .09 0 .06  .3 .59 .1 0 .06  .31 .61 .1 0 .08  0 0 0 1 0'/></filter><rect width='100%25' height='100%25' filter='url(%23z)'/></svg>");
-}
-
 .kar-zemin, .kar-sis {
     position: fixed; inset: 0; z-index: 0;
     pointer-events: none;
     transform: translateZ(0);
 }
 
-/* Açık bölümler: Igloo'nun karlı zemini */
-.kar-zemin[data-doku='igloo'] {
-    opacity: calc(var(--kar-goster) * .5);
-    background-image: var(--igloo-doku);
-    background-size: 1600px 1600px;
-    mix-blend-mode: multiply;
-}
 /* Uzak sis: ekranın üstü daha aydınlık ve buğulu, Igloo'daki dağların arkası gibi */
 .kar-sis {
     opacity: calc(var(--kar-goster) * .9);
@@ -863,23 +843,12 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
         radial-gradient(70% 40% at 50% 0%, rgba(255, 255, 255, .35), transparent 70%);
 }
 
-/* Bir önceki tek katmanlı kar dokusu: Zemin.js'te DOKU = 'eski' yapınca geri gelir. */
-.kar-zemin[data-doku='eski'] {
-    opacity: calc(var(--kar-goster) * .42);
-    background-image:
-        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='1200'><filter id='z' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='.0065 .009' numOctaves='6' seed='11' stitchTiles='stitch' result='n'/><feDiffuseLighting in='n' lighting-color='%23ffffff' surfaceScale='4.2' diffuseConstant='1.05' result='l'><feDistantLight azimuth='225' elevation='42'/></feDiffuseLighting><feColorMatrix in='l' type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23z)'/></svg>"),
-        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='360'><filter id='i'><feTurbulence type='fractalNoise' baseFrequency='.08' numOctaves='3' seed='4' stitchTiles='stitch' result='n'/><feDiffuseLighting in='n' lighting-color='%23ffffff' surfaceScale='1.6'><feDistantLight azimuth='225' elevation='50'/></feDiffuseLighting><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23i)'/></svg>");
-    background-size: 1200px 1200px, 360px 360px;
-    background-blend-mode: multiply;
-    mix-blend-mode: multiply;
-}
-
 /* Kar zemini: beğenilen önceki rölyef dokunun üzerine Igloo'daki gibi büyük, yumuşak kar tepeleri.
-   Tepe katmanı (--kar-tepe) Zemin.js'te bir kez hesaplanır; sol üstten ışık alan sırtlar, gri vadiler. */
-.kar-zemin[data-doku='kar'] {
+   Tepe katmanında (--kar-tepe) sol üstten ışık alan sırtlar, gri vadiler vardır. */
+.kar-zemin {
     opacity: calc(var(--kar-goster) * .48);
-    /* Üç katman da açılışta saydam görsellere pişirilir (Zemin.js); çarpma karışımı ve
-       SVG filtresi kaydırma sırasında hiç hesaplanmaz. Katmanlar hazır olana kadar boştur. */
+    /* Üç katman da hazır, saydam görseldir (Zemin.js); çarpma karışımı ve SVG filtresi kaydırma
+       sırasında hiç hesaplanmaz. Katmanlar inene kadar boştur. */
     background-image: var(--kar-tepe, none), var(--kar-rolyef, none), var(--kar-tane, none);
     background-size: 1900px 1900px, 1200px 1200px, 360px 360px;
 }
@@ -911,7 +880,6 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
     .giris-baglantilar { gap: 0 1.8rem; margin-top: .8rem; }
     .eposta { display: inline-flex; align-items: center; min-height: 44px; }
     .kopyala { min-height: 44px; padding: 0 1.1rem; font-size: .78rem; }
-    .cv-link { margin-top: .8rem; }
     .metin-dugme { min-height: 44px; }
 
     /* Alt satır: telif solda, iki bağlantı sağda tek hizada */
@@ -925,17 +893,17 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
 
     /* Kartlar: biraz daha geniş, böylece küçük yazılar okunur boya çıkabilir */
     .aski { --rozet-g: min(49vw, 196px); --ip: 36px; }
-    .rozet { --rf: 16px; font-size: 16px; }
-    .rozet-ust { font-size: .64rem; }
-    .rozet-buyuk small { font-size: .64rem; }
-    .rozet-buyuk { font-size: 1.7rem; }
+    .rozet { --rf: 16px; font-size: 16px; aspect-ratio: .86; min-height: 219px; }
+    .rozet-ust { font-size: .7rem; }
+    .rozet-buyuk small { font-size: .7rem; }
+    .rozet-buyuk { font-size: 1.85rem; }
     .rozet-yuz { padding: .75rem .8rem .65rem; }
     .rozet-holo { margin-left: -.8rem; margin-right: -.8rem; }
-    .rozet-baslik, .rozet-arka-baslik { font-size: .86rem; }
-    .rozet-rol { font-size: .72rem; }
-    .rozet-dip { font-size: .62rem; }
-    .rozet-metin { font-size: .7rem; line-height: 1.4; -webkit-line-clamp: 6; }
-    .rozet-etiketler li { font-size: .62rem; padding: .12rem .4rem; }
+    .rozet-baslik, .rozet-arka-baslik { font-size: .92rem; }
+    .rozet-rol { font-size: .75rem; }
+    .rozet-dip { font-size: .7rem; }
+    .rozet-metin { font-size: .74rem; line-height: 1.4; -webkit-line-clamp: 6; }
+    .rozet-etiketler li { font-size: .66rem; padding: .12rem .4rem; }
 }
 
 /* Yatay telefon (kısa ve geniş ekran): masaüstü yerleşimine yakın.
@@ -1098,11 +1066,17 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
     }
     .belirdi.belir, .belirdi .sirali > * { opacity: 1; transform: none; }
 
-    /* Başlığın iki satırı ince ve kalın arasında yer değiştirerek oturur (değişken yazı tipi) */
-    .baslik-satir > span { transform: translateY(125%); font-weight: 250; transition: transform 1.2s cubic-bezier(.16, 1, .3, 1), font-weight 1.3s var(--yavas) .25s; }
-    .baslik-satir.genis-baslik-ince > span { font-weight: 800; transition-delay: .1s, .35s; }
-    .belirdi .baslik-satir > span { transform: none; font-weight: 800; }
-    .belirdi .baslik-satir.genis-baslik-ince > span { font-weight: 250; }
+    .baslik-satir > span { transform: translateY(125%); transition: transform 1.2s cubic-bezier(.16, 1, .3, 1); }
+    .baslik-satir.genis-baslik-ince > span { transition-delay: .1s; }
+    .belirdi .baslik-satir > span { transform: none; }
+    /* Bilgisayarda başlığın iki satırı ince ve kalın arasında yer değiştirerek oturur (değişken yazı tipi). Telefonda
+       yok: kalınlık her karede sayfa düzenini yeniden hesaplatıyor, kaydırma takılıyordu. */
+    @media (pointer: fine) {
+        .baslik-satir > span { font-weight: 250; transition: transform 1.2s cubic-bezier(.16, 1, .3, 1), font-weight 1.3s var(--yavas) .25s; }
+        .baslik-satir.genis-baslik-ince > span { font-weight: 800; transition-delay: .1s, .35s; }
+        .belirdi .baslik-satir > span { font-weight: 800; }
+        .belirdi .baslik-satir.genis-baslik-ince > span { font-weight: 250; }
+    }
     .ray { transform: scaleX(0); transition: transform 1.5s var(--yavas); }
     .ray.belirdi { transform: none; }
 
@@ -1162,7 +1136,7 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
 
 /* ---------- Kartlar: yazılar rahat okunsun diye bir boy büyük ---------- */
 @media (min-width: 861px) {
-    .aski { --rozet-g: clamp(200px, 19vw, 310px); }
+    .aski { --rozet-g: clamp(200px, 18vw, 296px); }
     .rozet { --rf: clamp(16px, calc(var(--rozet-g) * .0792), 24.5px); }
     .askilar-sira > ul { gap: clamp(1.5rem, 5vw, 6rem); }
 }

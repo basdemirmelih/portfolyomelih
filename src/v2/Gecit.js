@@ -8,8 +8,8 @@ const MERCEK = { yatay: { x: 0.59, y: 0.435, r: 0.255, oran: 16 / 9 }, dikey: { 
 const ORTULU = [48.5, 146.5];
 const EN_COK_PIKSEL = 3.2e6;
 
-// Sarmalın telefonda en yüksek hızı (durak/saniye): sayfa birden sıçrasa da bıçaklar sıçramaz
-const EN_HIZLI = 2.2;
+// Sarmalın en yüksek hızı (durak/saniye): sayfa birden sıçrasa da bıçaklar sıçramaz
+const EN_HIZLI = 4;
 
 // kare: gidilecek konum. kareSec: konumu film karesine çevirir.
 function kur(tuval, bolum, kare, kareSec, durakli) {
@@ -22,6 +22,7 @@ function kur(tuval, bolum, kare, kareSec, durakli) {
     let simdi = kare.current;
     let fx = 0; let fy = 0; let hx = 0; let hy = 0;
     let sonCizim = ''; let ortulu = false;
+    let olcumZaman = 0;
     let raf = 0; let gorunur = false; let t0 = 0; let hazir = false; let durgun = 0;
 
     const boyutla = () => {
@@ -96,15 +97,26 @@ function kur(tuval, bolum, kare, kareSec, durakli) {
     if (W) {
         cizer.ciz(kareSec(simdi), W, H); // ilk çizimin hazırlığı şimdi yapılır, kaydırırken takılmaz
         if (durakli) {
-            // Telefonun gücü baştan, sahne ekranda değilken ölçülür; çözünürlük sonradan gözün önünde değişmez
+            // Ekran kartının gücü baştan, sahne ekranda değilken ölçülür; çözünürlük sonradan gözün önünde değişmez.
+            // Cihaz o an başka işle meşgul olabilir: yavaş çıkarsa aralıklı olarak yeniden denenir, en iyisi sayılır.
             const { gl } = cizer; const nokta = new Uint8Array(4);
             const bitir = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, nokta);
-            bitir();
-            const once = performance.now();
-            cizer.ciz(kareSec(1.5), W, H); bitir();
-            const ms = performance.now() - once;
-            if (ms > 11) { kalite = Math.max(0.5, Math.sqrt(11 / ms)); boyutla(); }
-            cizer.ciz(kareSec(simdi), W, H);
+            let enIyi = Infinity; let deneme = 0;
+            const dene = () => {
+                if (gorunur || !W) { if (enIyi === Infinity) return; } else {
+                    bitir();
+                    const once = performance.now();
+                    cizer.ciz(kareSec(1.5), W, H); bitir();
+                    enIyi = Math.min(enIyi, performance.now() - once);
+                    cizer.ciz(kareSec(simdi), W, H);
+                    deneme += 1;
+                    if (enIyi > 11 && deneme < 4) { olcumZaman = setTimeout(dene, 250); return; }
+                }
+                if (enIyi <= 11) return;
+                kalite = Math.max(0.5, Math.sqrt(11 / enIyi));
+                if (gorunur) boyutBekliyor = true; else boyutla();
+            };
+            dene();
         }
         hazir = true;
     }
@@ -116,7 +128,7 @@ function kur(tuval, bolum, kare, kareSec, durakli) {
     io.observe(bolum);
 
     return () => {
-        ortuluYap(false); ro.disconnect(); io.disconnect(); cancelAnimationFrame(raf);
+        ortuluYap(false); ro.disconnect(); io.disconnect(); cancelAnimationFrame(raf); clearTimeout(olcumZaman);
         window.removeEventListener('pointermove', fareOynadi);
         tuval.removeEventListener('webglcontextlost', kayip);
         tuval.removeEventListener('webglcontextrestored', geri);
@@ -137,7 +149,6 @@ const Gecit = ({ kare, kareSec, durakli }) => {
         };
         // Sahne, açılış animasyonu bittikten sonra boştayken hazırlanır; ziyaretçi daha önce gelirse hemen
         const yaklasti = new IntersectionObserver(([g]) => { if (g.isIntersecting) baslat(); }, { rootMargin: '150% 0px' });
-        // Gözlem de açılıştan sonra başlar: Yetenekler sabitlenmeden sayfa kısadır ve bu bölüm yakın görünür
         acilisBitti.then(() => {
             if (kuruldu) return;
             yaklasti.observe(bolum);
