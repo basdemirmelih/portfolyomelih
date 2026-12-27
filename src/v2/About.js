@@ -32,14 +32,14 @@ const KUNYE = [
 const EKRAN = 6;
 const oran = ([x, y]) => [(1 + x * 4) / EKRAN, y];
 // Kaydırma -> film karesi. Metin okunurken film neredeyse durur, aralarda halka açılır.
-const YOL = [[0, 0], ...[[0, 24], [0.13, 32], [0.31, 68], [0.45, 76], [0.63, 112], [0.77, 120], [0.9, 141], [1, 141]].map(oran), [1, 165]];
+const YOL = [[0, 0], ...[[0, 24], [0.13, 32], [0.31, 68], [0.45, 76], [0.63, 112], [0.77, 120], [0.9, 141], [1, 141]].map(oran), [1, 161]];
 const kareBul = (p) => {
     const i = Math.max(1, YOL.findIndex(([x]) => p <= x));
     const [x0, y0] = YOL[i - 1]; const [x1, y1] = YOL[i];
     return y0 + ((y1 - y0) * (p - x0)) / (x1 - x0);
 };
 // Hangi metin ekranda: 0,1,2 perdeler, 3 kısa bilgiler, buçuklar aradaki geçiş (yazı yok, yalnızca film)
-const SINIR = [[-0.045, -1], [0.15, 0], [0.27, 0.5], [0.47, 1], [0.59, 1.5], [0.79, 2], [0.865, 2.5], [1.02, 3], [9, 3.5]].map(oran);
+const SINIR = [[-0.045, -1], [0.15, 0], [0.27, 0.5], [0.47, 1], [0.59, 1.5], [0.79, 2], [0.865, 2.5], [1.075, 3], [9, 3.5]].map(oran);
 const durumBul = (p) => SINIR.find(([x]) => p < x)[1];
 
 const sinif = (i, durum) => (i === durum ? 'perde--aktif' : i < durum ? 'perde--gecti' : '');

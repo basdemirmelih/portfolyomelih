@@ -3,6 +3,8 @@ import React, { useEffect, useRef } from 'react';
 // Önceden üretilmiş film (araclar/gecit.py), kaydırmaya bağlı oynar. Ekran kartında sahne hesabı yoktur;
 // her karede yalnızca bir görsel çizilir, bu yüzden telefonda da hafiftir.
 const KARE = 166;
+// Telefon filmi her ikinci kareden oluşur (yarı indirme, yarı bellek); aralar geçişle dolar
+const ADIM = { yatay: 1, dikey: 2 };
 const KLASOR = { yatay: '/gecit/d', dikey: '/gecit/m' };
 const ORAN = { yatay: 1440 / 810, dikey: 576 / 1024 };
 // Son karedeki açıklığın merkezi ve yarıçapı (görselin genişliğine/yüksekliğine oranla)
@@ -11,11 +13,11 @@ const MERCEK = { yatay: { x: 0.59, y: 0.435, r: 0.255 }, dikey: { x: 0.5, y: 0.3
 const dosya = (tur, i) => `${KLASOR[tur]}/${String(i).padStart(3, '0')}.webp`;
 
 // Önce seyrek kareler iner (film hemen oynatılabilir), sonra araları dolar.
-const inisSirasi = () => {
+const inisSirasi = (kat) => {
     const sira = [];
     const var_ = new Set();
     [16, 8, 4, 2, 1].forEach((adim) => {
-        for (let i = 0; i < KARE; i += adim) if (!var_.has(i)) { var_.add(i); sira.push(i); }
+        for (let i = 0; i < KARE; i += Math.max(adim, kat)) if (!var_.has(i)) { var_.add(i); sira.push(i); }
     });
     return sira;
 };
@@ -39,7 +41,7 @@ function kur(tuval, bolum, kare) {
     const bosalt = () => { acik.forEach((b) => b.close?.()); acik = new Map(); cozulen = new Set(); };
 
     const indir = async (benim) => {
-        const sira = inisSirasi();
+        const sira = inisSirasi(ADIM[benim]);
         const isci = async () => {
             while (sira.length && tur === benim && !iptal.signal.aborted) {
                 const i = sira.shift();
@@ -55,7 +57,8 @@ function kur(tuval, bolum, kare) {
         await Promise.all([isci(), isci(), isci(), isci(), isci(), isci()]);
     };
 
-    const coz = (i) => {
+    const coz = (i0) => {
+        const i = i0 - (i0 % ADIM[tur]);
         if (!veri[i] || acik.has(i) || cozulen.has(i) || cozulen.size >= 4) return;
         const benim = tur;
         cozulen.add(i);
@@ -95,7 +98,8 @@ function kur(tuval, bolum, kare) {
     };
 
     const ciz = () => {
-        const alt = Math.floor(simdi); const ust = Math.min(KARE - 1, alt + 1); const k = simdi - alt;
+        const kat = ADIM[tur];
+        const alt = Math.floor(simdi / kat) * kat; const ust = alt + kat < KARE ? alt + kat : alt; const k = (simdi - alt) / kat;
         const tam = acik.has(alt) && acik.has(ust);
         const a = tam ? alt : enYakin(simdi);
         if (a < 0) return;
@@ -128,16 +132,17 @@ function kur(tuval, bolum, kare) {
         const h = kare.current;
         if (Math.abs(h - sonHedef) > 0.001) { yon = h > sonHedef ? 1 : -1; durmaAni = t; sonHedef = h; }
         // Kaydırma durunca tam bir karede dinlenir; iki kare üst üste binmiş kalmaz
-        const hedef = t - durmaAni > 140 ? Math.round(h) : h;
+        const kat = ADIM[tur];
+        const hedef = t - durmaAni > 140 ? Math.min(Math.round(h / kat) * kat, Math.floor((KARE - 1) / kat) * kat) : h;
         const fark = hedef - simdi;
         simdi = Math.abs(fark) < 0.004 ? hedef : simdi + fark * (1 - Math.exp(-dt * 12));
         fx += (hx - fx) * Math.min(1, dt * 3); fy += (hy - fy) * Math.min(1, dt * 3);
 
-        const o = Math.round(simdi);
+        const o = Math.round(simdi / kat) * kat;
         coz(o); // önce görünen kare, sonra gidilen yön
         for (let n = 1; n <= 9; n += 1) {
-            coz(Math.max(0, Math.min(KARE - 1, o + n * yon)));
-            if (n <= 3) coz(Math.max(0, Math.min(KARE - 1, o - n * yon)));
+            coz(Math.max(0, Math.min(KARE - 1, o + n * kat * yon)));
+            if (n <= 3) coz(Math.max(0, Math.min(KARE - 1, o - n * kat * yon)));
         }
         if (acik.size > 16) {
             const uzak = [...acik.keys()].sort((a, b) => Math.abs(b - o) - Math.abs(a - o));

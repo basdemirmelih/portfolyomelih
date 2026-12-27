@@ -441,13 +441,15 @@ main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index:
     height: 700vh; height: 700svh; overflow: clip;
     /* İlk ekranda üstteki sayfa, son ekranda Çalışmalar bu sahnenin altından geçer; açıklığın içinden görünürler */
     margin-top: -100vh; margin-top: -100svh;
-    position: relative; z-index: 2; pointer-events: none; margin-bottom: -100vh; margin-bottom: -100svh;
+    pointer-events: none; margin-bottom: -100vh; margin-bottom: -100svh;
 }
+main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de önünde */
 .hak-hedef { position: absolute; top: 100vh; top: 100svh; height: 500vh; height: 500svh; width: 1px; }
 .hak-renk { position: absolute; top: 230vh; top: 230svh; height: 1px; width: 1px; }
 .hak-sahne { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; isolation: isolate; }
 .gecit { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 
+.hak-etiket.hak-etiket { color: var(--yazi); }
 .hak-etiket { position: absolute; left: var(--kenar); top: clamp(5.4rem, 12svh, 7rem); }
 .hak-perde {
     position: absolute; left: var(--kenar); right: var(--kenar); bottom: clamp(3.5rem, 15svh, 10rem);
@@ -473,9 +475,9 @@ main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index:
     position: absolute; left: var(--mx, 50%); top: var(--my, 45%); width: min(calc(var(--mr, 20rem) * 1.5), 86vw);
     transform: translate(-50%, -50%); display: grid; gap: clamp(.9rem, 2.4svh, 1.7rem); text-align: center;
 }
-.hak-kunye dt { font: 400 .78rem var(--f-mono); color: var(--soluk); margin-bottom: .2rem; }
-.hak-kunye dd { font-size: clamp(1rem, 1.25vw, 1.3rem); line-height: 1.35; font-weight: 500; }
-.hak-kunye dd span { display: block; color: var(--soluk); font-weight: 400; font-size: .86em; }
+.hak-kunye dt { font: 400 clamp(.8rem, .95vw, 1.05rem) var(--f-mono); color: var(--soluk); margin-bottom: .25rem; }
+.hak-kunye dd { font-size: clamp(1.1rem, min(1.75vw, 3.2svh), 2.1rem); line-height: 1.3; font-weight: 500; letter-spacing: -.01em; }
+.hak-kunye dd span { display: block; color: var(--soluk); font-weight: 400; font-size: .8em; }
 
 @media (prefers-reduced-motion: no-preference) and (min-height: 541px) {
     .hak-etiket { opacity: 0; transition: opacity .6s ease; }
@@ -499,7 +501,7 @@ main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index:
     .hak-perde { grid-template-columns: 1fr; gap: 1.1rem; bottom: clamp(2.2rem, 9svh, 5.5rem); }
     .hak-perde h3 { font-size: clamp(2.4rem, 13.6vw, 6rem); }
     .hak-perde p { font-size: clamp(1.08rem, 4.6vw, 1.35rem); line-height: 1.45; max-width: 34rem; padding: 0; }
-    .hak-kunye dd { font-size: .98rem; }
+    .hak-kunye dd { font-size: clamp(1rem, 4.4vw, 1.3rem); }
     .hak-kunye { gap: clamp(.7rem, 1.8svh, 1.2rem); }
 }
 
