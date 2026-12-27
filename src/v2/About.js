@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { hareketAzalt } from '../lib/anim';
 import { desifre } from '../lib/belir';
-import GecitFilmi from './GecitFilmi';
+import Gecit from './Gecit';
 
 const azaltildi = hareketAzalt();
 
@@ -39,7 +39,7 @@ const kareBul = (p) => {
     return y0 + ((y1 - y0) * (p - x0)) / (x1 - x0);
 };
 // Hangi metin ekranda: 0,1,2 perdeler, 3 kısa bilgiler, buçuklar aradaki geçiş (yazı yok, yalnızca film)
-const SINIR = [[-0.045, -1], [0.15, 0], [0.27, 0.5], [0.47, 1], [0.59, 1.5], [0.79, 2], [0.865, 2.5], [1.075, 3], [9, 3.5]].map(oran);
+const SINIR = [[-0.045, -1], [0.15, 0], [0.27, 0.5], [0.47, 1], [0.59, 1.5], [0.79, 2], [0.865, 2.5], [1.1, 3], [9, 3.5]].map(oran);
 const durumBul = (p) => SINIR.find(([x]) => p < x)[1];
 
 const sinif = (i, durum) => (i === durum ? 'perde--aktif' : i < durum ? 'perde--gecti' : '');
@@ -57,7 +57,7 @@ const About = () => {
         const olc = () => {
             raf = 0;
             const r = kok.current.getBoundingClientRect();
-            const vh = window.innerHeight;
+            const vh = kok.current.querySelector('.hak-sahne').offsetHeight;
             const p = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - vh)));
             kare.current = kareBul(p);
             const yeni = durumBul(p);
@@ -84,8 +84,8 @@ const About = () => {
             {/* Menü, giriş geçişinin bittiği yere götürür; sayfa rengi açık halkadan koyusuna geçerken döner */}
             <div className="hak-hedef" id="hakkimda" />
             <div className="hak-renk" data-renk="gece" />
-            <div className="hak-sahne" style={{ '--ilk-kare': 'url(/gecit/d/138.webp)' }}>
-                {!azaltildi && <GecitFilmi kare={kare} />}
+            <div className="hak-sahne" style={{ '--ilk-kare': 'url(/images/gecit.webp)' }}>
+                {!azaltildi && <Gecit kare={kare} />}
                 <h2 id="hakkimda-baslik" className={`bolum-etiket hak-etiket ${basladi && durum < 3.5 ? 'hak-etiket--acik' : ''}`}>
                     <span aria-hidden="true">M.B./ </span><span>Hakkımda</span>
                 </h2>

@@ -435,32 +435,34 @@ main > section:not(.giris), .sahne-sarmal, .sahne { position: relative; z-index:
 .serit--cizgili { color: transparent; -webkit-text-stroke: 1.2px color-mix(in srgb, var(--yazi) 75%, transparent); }
 .serit--cizgili i { -webkit-text-stroke: 0; }
 
-/* ---------- Hakkımda: geçit (About.js, GecitFilmi.js) ----------
-   Bölüm yedi ekran, içindeki sahne ekrana yapışık. Altta film, üstünde az ve büyük yazı. */
+/* ---------- Hakkımda: geçit (About.js, Gecit.js) ----------
+   Bölüm yedi ekran, içindeki sahne ekrana yapışık. Altta sarmal, üstünde az ve büyük yazı.
+   Yükseklikler vh: telefonda adres çubuğu küçülünce açılan tam ekran. (svh, çubuk açıkkenki küçük ekrandır;
+   çubuk küçülünce sahnenin altında boşluk kalıyordu.) */
 .hakkimda {
-    height: 700vh; height: 700svh; overflow: clip;
+    height: 700vh; overflow: clip;
     /* İlk ekranda üstteki sayfa, son ekranda Çalışmalar bu sahnenin altından geçer; açıklığın içinden görünürler */
-    margin-top: -100vh; margin-top: -100svh;
-    pointer-events: none; margin-bottom: -100vh; margin-bottom: -100svh;
+    margin: -100vh 0; pointer-events: none;
 }
 main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de önünde */
-.hak-hedef { position: absolute; top: 100vh; top: 100svh; height: 500vh; height: 500svh; width: 1px; }
-.hak-renk { position: absolute; top: 230vh; top: 230svh; height: 1px; width: 1px; }
-.hak-sahne { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; isolation: isolate; }
+.hak-hedef { position: absolute; top: 100vh; height: 500vh; width: 1px; }
+.hak-renk { position: absolute; top: 230vh; height: 1px; width: 1px; }
+.hak-sahne { position: sticky; top: 0; height: 100vh; overflow: hidden; isolation: isolate; --cubuk: 0px; }
+@supports (height: 100svh) { .hak-sahne { --cubuk: calc(100vh - 100svh); } } /* adres çubuğunun yüksekliği: yazılar üstünde kalır */
 .gecit { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
-/* Film ekranı tamamen örterken arkadaki sabit katmanlar kapatılır (GecitFilmi.js) */
+/* Film ekranı tamamen örterken arkadaki sabit katmanlar kapatılır (Gecit.js) */
 .film-kapali :is(.renk-katman, .kar-zemin, .kar-sis, .parcacik-tuval) { visibility: hidden !important; }
 
 .hak-etiket.hak-etiket { color: var(--yazi); }
 .hak-etiket { position: absolute; left: var(--kenar); top: clamp(5.4rem, 12svh, 7rem); }
 .hak-perde {
-    position: absolute; left: var(--kenar); right: var(--kenar); bottom: clamp(3.5rem, 15svh, 10rem);
+    position: absolute; left: var(--kenar); right: var(--kenar); bottom: calc(var(--cubuk) + clamp(3.5rem, 15vh, 10rem));
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, clamp(24rem, 36vw, 40rem)); align-items: end; gap: 2rem clamp(1.5rem, 3vw, 4rem);
 }
 /* Metnin altına yumuşak karanlık: parlak bıçakların üstünde de okunur */
 .hak-perde::before {
     content: ''; position: absolute; z-index: -1; pointer-events: none;
-    inset: -9rem calc(var(--kenar) * -1) -11rem;
+    inset: -9rem calc(var(--kenar) * -1) calc(-11rem - var(--cubuk));
     background: linear-gradient(to top, color-mix(in srgb, var(--zemin) 80%, transparent), color-mix(in srgb, var(--zemin) 50%, transparent) 45%, transparent);
 }
 .hak-perde h3 {
@@ -472,7 +474,7 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
 .hak-perde.perde--aktif, .hak-kunye.perde--aktif { pointer-events: auto; }
 .hak-perde p { font-size: clamp(1.15rem, 1.65vw, 1.95rem); line-height: 1.42; letter-spacing: -.01em; text-wrap: pretty; padding-bottom: .35rem; }
 
-/* Kısa bilgiler son açıklığın içinde; yerini ve boyunu GecitFilmi.js yazar */
+/* Kısa bilgiler son açıklığın içinde; yerini ve boyunu Gecit.js yazar */
 .hak-kunye {
     position: absolute; left: var(--mx, 50%); top: var(--my, 45%); width: min(calc(var(--mr, 20rem) * 1.5), 86vw);
     transform: translate(-50%, -50%); display: grid; gap: clamp(.9rem, 2.4svh, 1.7rem); text-align: center;
@@ -498,9 +500,14 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
     .hak-kunye.perde--aktif > div { opacity: 1; transform: none; transition: opacity .7s ease, transform .9s var(--cikis); transition-delay: calc(.15s + var(--s) * 90ms); }
 }
 
+/* Ekran kartı çizimi yoksa: tek görsel, açık renk yazı */
+.hakkimda--sade { --zemin: #0F1012; --yazi: #ECEAE4; --soluk: #8F9095; }
+.hakkimda--sade .hak-sahne { background: #0F1012 var(--ilk-kare) 50% 50% / cover no-repeat; }
+.hakkimda--sade .gecit { display: none; }
+
 @media (max-width: 860px) {
     .hak-etiket { top: 5.4rem; }
-    .hak-perde { grid-template-columns: 1fr; gap: 1.1rem; bottom: clamp(2.2rem, 9svh, 5.5rem); }
+    .hak-perde { grid-template-columns: 1fr; gap: 1.1rem; bottom: calc(var(--cubuk) + clamp(1.8rem, 6vh, 4rem)); }
     .hak-perde h3 { font-size: clamp(2.4rem, 13.6vw, 6rem); }
     .hak-perde p { font-size: clamp(1.08rem, 4.6vw, 1.35rem); line-height: 1.45; max-width: 34rem; padding: 0; }
     .hak-kunye dd { font-size: clamp(1rem, 4.4vw, 1.3rem); }
@@ -1031,7 +1038,7 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
 
 /* Renk yolculuğunun zemin katmanları (renk.js): her palet sabit bir katman; geçişte yalnızca saydamlık
    değişir (ekran kartında birleştirilir, sayfa yeniden boyanmaz). İçeriğin ve dokuların en altında durur. */
-.renk-katmanlar { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.renk-katmanlar { position: fixed; inset: 0; z-index: -1; pointer-events: none; background-color: var(--zemin); } /* iPhone'un alt çubuğu rengini buradan alır */
 .renk-katman { position: absolute; inset: 0; will-change: opacity; }
 
 /* Giriş -> parçacık geçişi: kaydırırken solan/küçülen öğeler kendi katmanında (ekran kartı birleştirir).
