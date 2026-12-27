@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ScrollTrigger, hareketAzalt, kaydirici, git } from '../lib/anim';
 import { desifre } from '../lib/belir';
 import { renk } from './renk';
+import { acilisBitti } from './acilis';
 
 // Sıra motor.js'teki SEKILLER ile aynıdır: kalkan, nişangâh, </>, oyun kolu.
 const ALANLAR = [
@@ -182,7 +183,8 @@ const ParticleStage = ({ fontlarHazir }) => {
 
         let iptal = false;
         if (!azalt) {
-            import('./particles/motor').then(({ motorKur }) => {
+            // Dosya hemen iner, kurulum (ekran kartı hazırlığı) açılış animasyonunu bekler
+            Promise.all([import('./particles/motor'), acilisBitti]).then(([{ motorKur }]) => {
                 if (iptal) return;
                 if (!tuval.current) return;
                 motor.current = motorKur(tuval.current, { renk, kaydirma, mobil, hareketAzalt: azalt });

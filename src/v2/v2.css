@@ -308,12 +308,31 @@ p, h1, h2, h3, dl, dd { margin: 0; }
     -webkit-mask-image: radial-gradient(ellipse 52% 60% at 50% 42%, #000 42%, transparent 96%);
     mask-image: radial-gradient(ellipse 52% 60% at 50% 42%, #000 42%, transparent 96%);
 }
+.giris-perde, .giris-perde-ic { width: 100%; height: 100%; }
 .giris-gorsel-ic { width: 100%; height: 100%; will-change: transform; }
 .giris-gorsel img {
     width: 100%; height: 100%; object-fit: cover; object-position: 50% 16%;
     /* Görselin lacivert tonu kömür paletine yaklaşsın */
     filter: saturate(.72) contrast(1.06) brightness(.96);
 }
+
+/* Açılış: portre alttan yukarı açılır, harfler satırın altından yükselir (Hero.js sınıfları sırayla koyar).
+   Yalnızca transform ve opacity oynar: hareketi ekran kartı yürütür, sayfa kurulurken takılmaz. Perde aşağıdan
+   gelirken içi aynı ölçüde ters kayar; portre yerinde durur, yalnızca görünen kısmı büyür. */
+.giris--bekle .giris-perde { visibility: hidden; }
+.giris--bekle .isim, .giris--bekle .giris-alt > *, .giris--bekle .giris-dip > * { opacity: 0; }
+.giris--acilis .giris-perde { overflow: hidden; animation: perde 1.8s 0s cubic-bezier(.83, 0, .17, 1) both; }
+.giris--acilis .giris-perde-ic { animation: perde-ic 1.8s 0s cubic-bezier(.83, 0, .17, 1) both; }
+.giris--acilis .giris-gorsel img { animation: portre 2.4s 0s cubic-bezier(.25, 1, .5, 1) both; }
+.giris--acilis .harf, .giris--acilis .harf-h { animation: harf-gel 1.4s calc(.18s + var(--s) * 45ms) cubic-bezier(.22, 1, .36, 1) both; }
+.giris--acilis .giris-alt > *, .giris--acilis .giris-dip > * { animation: yazi-gel 1s 1s cubic-bezier(.22, 1, .36, 1) both; }
+.giris--acilis .giris-alt > :nth-child(2) { animation-delay: 1.08s; }
+.giris--acilis .giris-dip > * { animation-delay: 1.16s; }
+@keyframes perde { from { transform: translate3d(0, 100%, 0); } to { transform: none; } }
+@keyframes perde-ic { from { transform: translate3d(0, -100%, 0); } to { transform: none; } }
+@keyframes portre { from { transform: scale(1.2); } to { transform: none; } }
+@keyframes harf-gel { from { transform: translate3d(0, 105%, 0); } to { transform: none; } }
+@keyframes yazi-gel { from { opacity: 0; transform: translate3d(0, 16px, 0); } }
 
 /* Ad ve yazılar alttan yukarı tek bir akış. Masaüstünde yazı bloğu MELİH satırının sağındaki boşluğa,
    satırın tabanına hizalı oturur; böylece ad aşağıda (boyun-göğüs hizasında) kalır ve yazıyla çakışmaz. */

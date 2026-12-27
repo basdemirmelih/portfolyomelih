@@ -10,6 +10,7 @@ import Contact from './Contact';
 import Zemin from './Zemin';
 import { gsap, ScrollTrigger, kaydirici, hareketAzalt } from '../lib/anim';
 import { renkYolculugu } from './renk';
+import { yazilarHazir } from './acilis';
 
 function App() {
     const azalt = hareketAzalt();
@@ -35,7 +36,8 @@ function App() {
     // Yazı tipleri yüklenmeden ölçüm yapılmasın (isim parçacıkları yazının şeklinden örneklenir).
     useEffect(() => {
         const bitti = () => { setFontlar(true); ScrollTrigger.refresh(); };
-        if (document.fonts?.ready) document.fonts.ready.then(bitti); else bitti();
+        yazilarHazir.then(bitti);
+        document.fonts?.ready.then(() => ScrollTrigger.refresh()); // yazı tipi çok geç geldiyse
     }, []);
 
     // Sabitlenen sahne kurulduktan sonra renk geçişleri ve tüm tetikleyiciler sayfa sırasına göre yeniden hesaplanır.

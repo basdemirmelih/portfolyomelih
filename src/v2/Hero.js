@@ -1,11 +1,14 @@
 import React, { useEffect, useRef } from 'react';
 import { gsap, useGSAP, hareketAzalt, git } from '../lib/anim';
+import { acilisiBitir, gorselHazir, yazilarHazir } from './acilis';
+
+const ACILIS = 2450; // ms: v2.css'teki açılış animasyonlarının en uzunu
 
 // İ harfi, I + yazı tipinin gövdesiyle aynı genişlikte, yatay ve daha alçak bir noktayla çizilir (v2.css .harf--i).
-const harfler = (metin) => metin.split('').map((h, i) => (
+const harfler = (metin, sira = 0) => metin.split('').map((h, i) => (
     h === 'İ'
-        ? <span className="harf harf--i" key={i} aria-hidden="true">I</span>
-        : <span className="harf" key={i} aria-hidden="true">{h}</span>
+        ? <span className="harf harf--i" key={i} style={{ '--s': sira + i }} aria-hidden="true">I</span>
+        : <span className="harf" key={i} style={{ '--s': sira + i }} aria-hidden="true">{h}</span>
 ));
 
 // Giriş: ad ekranı enlemesine doldurur. "BAŞDEMİR" (üstte) yüz hizasında görselin arkasında kalır,
@@ -13,7 +16,7 @@ const harfler = (metin) => metin.split('').map((h, i) => (
 // fare hareketinde üç katman farklı miktarda kayar ve derinlik hissi verir.
 // Hayalet satırın harfleri ayrı sınıfta: parçacık örneklemesi (.isim .harf) onları saymaz.
 const hayaletHarfler = (metin) => metin.split('').map((h, i) => (
-    h === 'İ' ? <span className="harf-h harf--i" key={i}>I</span> : <span className="harf-h" key={i}>{h}</span>
+    h === 'İ' ? <span className="harf-h harf--i" key={i} style={{ '--s': i }}>I</span> : <span className="harf-h" key={i} style={{ '--s': i }}>{h}</span>
 ));
 
 const Hero = () => {
@@ -38,15 +41,25 @@ const Hero = () => {
         return () => window.removeEventListener('resize', ayarla);
     }, []);
 
+    // Açılış: yazı tipi ve portre hazır olunca başlar. Hareketleri tarayıcının ekran kartı oynatır (CSS), sayfanın
+    // geri kalanı o sırada kurulurken takılmaz.
+    useEffect(() => {
+        const el = kok.current;
+        if (hareketAzalt()) { acilisiBitir(); return undefined; }
+        let iptal = false; let zaman = 0; let raf = 0;
+        Promise.all([yazilarHazir, gorselHazir(el.querySelector('.giris-gorsel img'))]).then(() => {
+            if (iptal) return;
+            // İki kare beklenir: yazı tipiyle birlikte gelen ölçümler (App.js) animasyondan önce biter
+            raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => {
+                el.classList.replace('giris--bekle', 'giris--acilis');
+                zaman = setTimeout(() => { el.classList.remove('giris--acilis'); acilisiBitir(); }, ACILIS);
+            }); });
+        });
+        return () => { iptal = true; clearTimeout(zaman); cancelAnimationFrame(raf); };
+    }, []);
+
     useGSAP((_, contextSafe) => {
         if (hareketAzalt()) return undefined;
-
-        gsap.timeline({ defaults: { ease: 'power4.out' } })
-            .fromTo('.giris-gorsel', { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.8, ease: 'power4.inOut' }, 0.15)
-            .from('.giris-gorsel img', { scale: 1.2, duration: 2.4, ease: 'power3.out' }, 0.15)
-            .from('.isim .harf', { yPercent: 105, duration: 1.4, stagger: 0.045 }, 0.35)
-            .from('.isim .harf-h', { yPercent: 105, duration: 1.4, stagger: 0.045 }, 0.35)
-            .from('.giris-alt > *, .giris-dip > *', { y: 16, opacity: 0, duration: 1, stagger: 0.08 }, 1.2);
 
         const katman = (sec, kat) => {
             const el = kok.current.querySelector(sec);
@@ -95,8 +108,9 @@ const Hero = () => {
     }, { scope: kok });
 
     return (
-        <section className="giris" id="basa" ref={kok} data-renk="komur">
+        <section className={hareketAzalt() ? 'giris' : 'giris giris--bekle'} id="basa" ref={kok} data-renk="komur">
             <div className="giris-gorsel">
+                <div className="giris-perde"><div className="giris-perde-ic">
                 <div className="giris-gorsel-ic">
                     <picture>
                         {/* Ekran boyu ve piksel yoğunluğuna göre uygun boy indirilir (görselin ekranda kapladığı alana göre) */}
@@ -112,13 +126,14 @@ const Hero = () => {
                         />
                     </picture>
                 </div>
+                </div></div>
             </div>
 
             {/* Ad ve altındaki yazılar tek bir akışta: hiçbir ekran boyunda üst üste binmez. */}
             <div className="giris-icerik">
                 <h1 className="isim" aria-label="Melih Başdemir">
                     <span className="isim-satir isim-satir--ust"><span className="isim-ic">{harfler('BAŞDEMİR')}</span></span>
-                    <span className="isim-satir isim-satir--alt"><span className="isim-ic">{harfler('MELİH')}</span></span>
+                    <span className="isim-satir isim-satir--alt"><span className="isim-ic">{harfler('MELİH', 8)}</span></span>
                     <span className="isim-satir isim-satir--hayalet" aria-hidden="true"><span className="isim-ic">{hayaletHarfler('BAŞDEMİR')}</span></span>
                 </h1>
                 <div className="giris-alt">

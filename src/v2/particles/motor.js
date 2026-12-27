@@ -234,8 +234,8 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
             if (window.scrollY < 5 && ciftYukle('isim', 0)) renderer.render(sahne, kamera);
         }
     });
-    // Girişteki harf animasyonu (~2,1 sn) bitmeden örneklenmez; yoksa harfler yolda ölçülürdü.
-    const isimZamanlayici = mobil ? 0 : setTimeout(isimHazirla, 2600);
+    // Motor açılış animasyonundan sonra kurulur (acilis.js): harfler yerindedir
+    const isimZamanlayici = mobil ? 0 : setTimeout(isimHazirla, 300);
     // Adres çubuğu yüzünden yalnızca yükseklik biraz değiştiyse (telefon) yeniden kurulmaz; şekiller zıplamaz.
     const yenidenBoyutla = () => {
         const yeniW = kap.clientWidth;

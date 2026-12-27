@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { gecitCizer } from './gecitCizer';
+import { acilisBitti } from './acilis';
 
 // Son karedeki açıklığın merkezi ve yarıçapı (görüntünün genişliğine/yüksekliğine oranla): kısa bilgiler oraya oturur
 const MERCEK = { yatay: { x: 0.59, y: 0.435, r: 0.255, oran: 16 / 9 }, dikey: { x: 0.5, y: 0.376, r: 0.49, oran: 9 / 16 } };
@@ -127,7 +128,7 @@ const Gecit = ({ kare, kareSec, durakli }) => {
     useEffect(() => {
         const tuval = ref.current;
         const bolum = tuval.closest('section');
-        let temizle; let kuruldu = false;
+        let temizle; let kuruldu = false; let zaman = 0;
         const baslat = () => {
             if (kuruldu) return;
             kuruldu = true;
@@ -136,10 +137,14 @@ const Gecit = ({ kare, kareSec, durakli }) => {
         };
         // Sahne, açılış animasyonu bittikten sonra boştayken hazırlanır; ziyaretçi daha önce gelirse hemen
         const yaklasti = new IntersectionObserver(([g]) => { if (g.isIntersecting) baslat(); }, { rootMargin: '150% 0px' });
-        const zaman = setTimeout(() => {
-            if (window.requestIdleCallback) window.requestIdleCallback(baslat, { timeout: 2000 }); else baslat();
-        }, 4500);
-        yaklasti.observe(bolum);
+        // Gözlem de açılıştan sonra başlar: Yetenekler sabitlenmeden sayfa kısadır ve bu bölüm yakın görünür
+        acilisBitti.then(() => {
+            if (kuruldu) return;
+            yaklasti.observe(bolum);
+            zaman = setTimeout(() => {
+                if (window.requestIdleCallback) window.requestIdleCallback(baslat, { timeout: 2000 }); else baslat();
+            }, 1800);
+        });
         return () => { kuruldu = true; clearTimeout(zaman); yaklasti.disconnect(); temizle?.(); };
     }, [kare, kareSec, durakli]);
     return <canvas className="gecit" ref={ref} aria-hidden="true" />;
