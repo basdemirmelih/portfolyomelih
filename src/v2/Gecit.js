@@ -7,7 +7,11 @@ const MERCEK = { yatay: { x: 0.59, y: 0.435, r: 0.255, oran: 16 / 9 }, dikey: { 
 const ORTULU = [48.5, 146.5];
 const EN_COK_PIKSEL = 3.2e6;
 
-function kur(tuval, bolum, kare) {
+// Sarmalın telefonda en yüksek hızı (durak/saniye): sayfa birden sıçrasa da bıçaklar sıçramaz
+const EN_HIZLI = 2.2;
+
+// kare: gidilecek konum. kareSec: konumu film karesine çevirir.
+function kur(tuval, bolum, kare, kareSec, durakli) {
     const cizer = gecitCizer(tuval);
     if (!cizer) { bolum.classList.add('hakkimda--sade'); return undefined; }
     const kok = document.documentElement;
@@ -35,16 +39,17 @@ function kur(tuval, bolum, kare) {
     // Yetişemeyen ekran kartında çözünürlük kademe kademe iner. İndirmek işe yaramıyorsa (ör. telefonun
     // düşük güç kipi ekranı zaten 30 kareye sabitler) geri alınır ve bir daha denenmez.
     let olcum = []; let oncekiOrta = 0; let ayarBitti = false;
+    let boyutBekliyor = false; // tuval yalnızca sarmal dururken yeniden boyutlanır, hareketin ortasında takılmaz
     const yukuOlc = (ara) => {
-        if (ayarBitti || ara > 200) return;
+        if (ayarBitti || boyutBekliyor || ara > 200) return;
         olcum.push(ara);
         if (olcum.length < 30) return;
         const orta = olcum.sort((a, b) => a - b)[15];
         olcum = [];
-        if (oncekiOrta && orta > oncekiOrta * 0.9) { kalite /= 0.78; ayarBitti = true; boyutla(); return; }
+        if (oncekiOrta && orta > oncekiOrta * 0.9) { kalite /= 0.78; ayarBitti = true; boyutBekliyor = true; return; }
         if (orta < 22) { oncekiOrta = 0; return; }
         if (kalite < 0.5) { ayarBitti = true; return; }
-        oncekiOrta = orta; kalite *= 0.78; boyutla();
+        oncekiOrta = orta; kalite *= 0.78; boyutBekliyor = true;
     };
 
     const ortuluYap = (v) => {
@@ -58,15 +63,18 @@ function kur(tuval, bolum, kare) {
         const gecen = t - t0; t0 = t;
         const dt = Math.min(0.05, gecen / 1000 || 0.016);
         const fark = kare.current - simdi;
-        simdi = Math.abs(fark) < 0.004 ? kare.current : simdi + fark * (1 - Math.exp(-dt * 14));
+        let adim = fark * (1 - Math.exp(-dt * (durakli ? 22 : 14)));
+        if (durakli) { const sinir = Math.max(EN_HIZLI, Math.abs(fark) * 3) * dt; adim = Math.max(-sinir, Math.min(sinir, adim)); }
+        simdi = Math.abs(fark) < (durakli ? 0.0002 : 0.004) ? kare.current : simdi + adim;
+        const f = kareSec(simdi);
         fx += (hx - fx) * Math.min(1, dt * 3); fy += (hy - fy) * Math.min(1, dt * 3);
-        const im = `${simdi.toFixed(3)}|${fx.toFixed(4)}|${fy.toFixed(4)}`;
+        const im = `${f.toFixed(3)}|${fx.toFixed(4)}|${fy.toFixed(4)}`;
         if (im !== sonCizim && W) {
-            cizer.ciz(simdi, W, H, fx, fy);
+            cizer.ciz(f, W, H, fx, fy);
             if (sonCizim) yukuOlc(gecen);
             sonCizim = im;
-        }
-        ortuluYap(simdi >= ORTULU[0] && simdi <= ORTULU[1]);
+        } else if (boyutBekliyor) { boyutBekliyor = false; boyutla(); }
+        ortuluYap(f >= ORTULU[0] && f <= ORTULU[1]);
         if (gorunur) raf = requestAnimationFrame(dongu);
     };
 
@@ -81,7 +89,7 @@ function kur(tuval, bolum, kare) {
     const ro = new ResizeObserver(boyutla);
     ro.observe(tuval);
     boyutla();
-    if (W) cizer.ciz(simdi, W, H); // ilk çizimin hazırlığı şimdi yapılır, kaydırırken takılmaz
+    if (W) cizer.ciz(kareSec(simdi), W, H); // ilk çizimin hazırlığı şimdi yapılır, kaydırırken takılmaz
     const io = new IntersectionObserver(([g]) => {
         gorunur = g.isIntersecting;
         if (gorunur && !raf) { t0 = performance.now(); raf = requestAnimationFrame(dongu); }
@@ -97,7 +105,7 @@ function kur(tuval, bolum, kare) {
     };
 }
 
-const Gecit = ({ kare }) => {
+const Gecit = ({ kare, kareSec, durakli }) => {
     const ref = useRef(null);
     useEffect(() => {
         const tuval = ref.current;
@@ -107,7 +115,7 @@ const Gecit = ({ kare }) => {
             if (kuruldu) return;
             kuruldu = true;
             yaklasti.disconnect(); clearTimeout(zaman);
-            temizle = kur(tuval, bolum, kare);
+            temizle = kur(tuval, bolum, kare, kareSec, durakli);
         };
         // Sahne, açılış animasyonu bittikten sonra boştayken hazırlanır; ziyaretçi daha önce gelirse hemen
         const yaklasti = new IntersectionObserver(([g]) => { if (g.isIntersecting) baslat(); }, { rootMargin: '150% 0px' });
@@ -116,7 +124,7 @@ const Gecit = ({ kare }) => {
         }, 4500);
         yaklasti.observe(bolum);
         return () => { kuruldu = true; clearTimeout(zaman); yaklasti.disconnect(); temizle?.(); };
-    }, [kare]);
+    }, [kare, kareSec, durakli]);
     return <canvas className="gecit" ref={ref} aria-hidden="true" />;
 };
 

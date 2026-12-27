@@ -3,6 +3,7 @@ import { hareketAzalt } from '../lib/anim';
 import { desifre } from '../lib/belir';
 import Gecit from './Gecit';
 import { duraklariKur } from './duraklar';
+import { dokunmatikDuraklar, durakKaresi, durakKonumu, durakMetni } from './tempo';
 
 const azaltildi = hareketAzalt();
 
@@ -43,8 +44,9 @@ const kareBul = (p) => {
 const SINIR = [[-0.045, -1], [0.15, 0], [0.27, 0.5], [0.47, 1], [0.59, 1.5], [0.79, 2], [0.865, 2.5], [1.1, 3], [9, 3.5]].map(oran);
 const durumBul = (p) => SINIR.find(([x]) => p < x)[1];
 
-// Telefonda duraklar (sahne boyu cinsinden, bölümün başından): üstteki sayfa, üç başlık, kısa bilgiler, Çalışmalar
-const DURAKLAR = [0, ...[0, 0.38, 0.7, 0.95].map((x) => 1 + x * 4), EKRAN];
+// Telefonda sarmalın konumu "durak" birimiyle izlenir ve her durak arası eşit tempoda oynar (tempo.js).
+const durakli = !azaltildi && dokunmatikDuraklar();
+const kareSec = durakli ? durakKaresi : (f) => f;
 
 const sinif = (i, durum) => (i === durum ? 'perde--aktif' : i < durum ? 'perde--gecti' : '');
 
@@ -63,8 +65,9 @@ const About = () => {
             const r = kok.current.getBoundingClientRect();
             const vh = kok.current.querySelector('.hak-sahne').offsetHeight;
             const p = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - vh)));
-            kare.current = kareBul(p);
-            const yeni = durumBul(p);
+            const x = durakKonumu(p * EKRAN);
+            kare.current = durakli ? x : kareBul(p);
+            const yeni = durakli ? durakMetni(x) : durumBul(p);
             setDurum((d) => (d === yeni ? d : yeni));
         };
         const kaydir = () => { if (!raf) raf = requestAnimationFrame(olc); };
@@ -79,8 +82,8 @@ const About = () => {
     }, []);
 
     useEffect(() => {
-        if (azaltildi || !window.matchMedia('(pointer: coarse) and (min-height: 541px)').matches) return undefined;
-        return duraklariKur(kok.current, kok.current.querySelector('.hak-sahne'), DURAKLAR);
+        if (!durakli) return undefined;
+        return duraklariKur(kok.current, kok.current.querySelector('.hak-sahne'));
     }, []);
 
     const basladi = durum >= 0;
@@ -94,7 +97,7 @@ const About = () => {
             <div className="hak-hedef" id="hakkimda" />
             <div className="hak-renk" data-renk="gece" />
             <div className="hak-sahne" style={{ '--ilk-kare': 'url(/images/gecit.webp)' }}>
-                {!azaltildi && <Gecit kare={kare} />}
+                {!azaltildi && <Gecit kare={kare} kareSec={kareSec} durakli={durakli} />}
                 <h2 id="hakkimda-baslik" className={`bolum-etiket hak-etiket ${basladi && durum < 3.5 ? 'hak-etiket--acik' : ''}`}>
                     <span aria-hidden="true">M.B./ </span><span>Hakkımda</span>
                 </h2>
