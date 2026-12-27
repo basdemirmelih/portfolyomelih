@@ -1,3 +1,5 @@
+import { araDurum } from './gecitCizer';
+
 // Telefonda Hakkımda'nın temposu. Konum "durak" birimiyle ölçülür: 0 üstteki sayfa, 1-3 başlıklar,
 // 4 kısa bilgiler, 5 Çalışmalar. İki durak arası her zaman 1'dir.
 
@@ -17,21 +19,31 @@ export const sahneKonumu = (x) => { // durak birimi -> sahne boyu
     return DURAKLAR[i] + (x - i) * (DURAKLAR[i + 1] - DURAKLAR[i]);
 };
 
-// Film kareleri eşit aralıkla ilerlerse sarmal gözde bir hızlanıp bir yavaşlar: açıklık büyürken aynı kare
-// farkı ekranda çok daha fazla yer kaplar. Bu kareler, ekrandaki hareketin ölçümünden seçildi: her satır
-// (iki durak arası) eşit adımlara bölünür ve her adımda göze görünen hareket aynıdır.
-const KARELER = [
-    [0, 3.3, 5.1, 7.1, 9.3, 11.6, 14, 16.7, 19.6, 22.8, 26.3, 29.9, 33.7, 37.7, 42.2, 47.6, 52],
-    [52, 55.3, 58.7, 60.2, 61.5, 62.6, 63.8, 65, 66.4, 68, 70.1, 73, 77.4, 81.7, 87.1, 92.6, 96],
-    [96, 99.6, 102.9, 104.4, 105.6, 106.8, 107.9, 109, 110.4, 112, 114.2, 118, 122.2, 126.2, 131.2, 136.6, 140],
-    [140, 143.4, 146.6, 148.1, 149.3, 150.4, 151.4, 152.4, 153.4, 154.4, 155.4, 156.4, 157.4, 158.5, 159.8, 161.4, 165],
-    [165, 172.9, 177.7, 181.6, 184.9, 187.7, 190.2, 192.4, 194.4, 196.3, 198.1, 199.7, 205],
+// Hareket eşit aralıkla ilerlerse sarmal gözde bir hızlanıp bir yavaşlar: açıklık büyürken aynı fark ekranda
+// çok daha fazla yer kaplar. Bu sayılar ekrandaki hareketin ölçümünden seçildi: her satır (iki durak arası)
+// eşit adımlara bölünür ve her adımda göze görünen hareket aynıdır.
+// İlk ve son satır film karesidir, ortadakiler halkanın açılma oranıdır (gecitCizer.js: araDurum).
+const ADIMLAR = [
+    [0, 2.6, 4.1, 5.6, 7, 8.6, 10.3, 12.1, 13.9, 15.9, 18, 20.2, 22.7, 25.3, 27.9, 30.7, 33.7, 36.7, 40, 43.7, 48],
+    [0, 0.012, 0.0242, 0.0369, 0.0503, 0.0647, 0.0804, 0.0975, 0.1165, 0.1377, 0.162, 0.1908, 0.2259, 0.2708, 0.331, 0.4118, 0.5481, 0.683, 0.7996, 0.9042, 1],
+    [0, 0.011, 0.0223, 0.0341, 0.0466, 0.0601, 0.0748, 0.0912, 0.1094, 0.1301, 0.1539, 0.1821, 0.2171, 0.2624, 0.326, 0.4302, 0.583, 0.7073, 0.8148, 0.9112, 1],
+    [0, 0.0284, 0.0588, 0.092, 0.1279, 0.1665, 0.2077, 0.2512, 0.2972, 0.3452, 0.3956, 0.4478, 0.5025, 0.5586, 0.6176, 0.6776, 0.7402, 0.8042, 0.8684, 0.934, 1],
+    [166, 172.9, 177.7, 181.6, 184.9, 187.7, 190.2, 192.4, 194.4, 196.3, 198.1, 199.7, 205],
 ];
+// Adımların arası kırıksız eğriyle doldurulur (tekdüze kübik): hız basamak basamak değişmez
+const EGIMLER = ADIMLAR.map((t) => t.map((_, i) => {
+    const a = i > 0 ? t[i] - t[i - 1] : t[1] - t[0];
+    const b = i < t.length - 1 ? t[i + 1] - t[i] : a;
+    return (2 * a * b) / (a + b);
+}));
 export const durakKaresi = (x) => {
     const s = Math.max(0, Math.min(5, x));
     const k = Math.min(4, Math.floor(s));
-    const t = KARELER[k]; const q = (s - k) * (t.length - 1); const i = Math.min(t.length - 2, Math.floor(q));
-    return t[i] + (t[i + 1] - t[i]) * (q - i);
+    const t = ADIMLAR[k]; const m = EGIMLER[k];
+    const q = (s - k) * (t.length - 1); const i = Math.min(t.length - 2, Math.floor(q)); const u = q - i;
+    const deger = t[i] * (1 + 2 * u) * (1 - u) ** 2 + m[i] * u * (1 - u) ** 2
+        + t[i + 1] * u * u * (3 - 2 * u) + m[i + 1] * u * u * (u - 1);
+    return k === 0 || k === 4 ? deger : araDurum(k - 1, deger);
 };
 
 // Hangi metin ekranda: 0,1,2 perdeler, 3 kısa bilgiler, buçuklar aradaki geçiş (yazı yok, yalnızca sarmal)

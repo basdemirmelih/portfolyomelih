@@ -178,9 +178,21 @@ const durum = (f0) => {
     return [2, 1, 1 + Math.min(1, f / CIKIS)];
 };
 
-// Bir karenin bütün sayıları: halkalar, malzemeler, kamera
-export const sahne = (f, dikey) => {
-    const [k, b, a0] = durum(f);
+// Telefonda iki başlık arası (k: hangi halka, e: 0..1). Filmde halka önce açılıp durur, sonra bekleme hareketi
+// başlar; duraktan durağa giderken bu iki ayrı duruş gibi görünür. Burada bütün hareketler e ile birlikte
+// başlar ve birlikte biter: tek hareket, tek duruş.
+export const araDurum = (k, e) => {
+    let alt = 0; let ust = 1;
+    for (let i = 0; i < 26; i += 1) { const o = (alt + ust) / 2; if (yumusak(o) < e) alt = o; else ust = o; }
+    const a = e <= 0 ? 0 : e >= 1 ? 1 : (alt + ust) / 2;
+    const n = k < 2 ? AC : SON_AC;
+    return { f: GIRIS + k * (BEKLE + AC) + BEKLE + a * n, durum: [k, e, a] };
+};
+
+// Bir karenin bütün sayıları: halkalar, malzemeler, kamera. an: film karesi ya da araDurum
+export const sahne = (an, dikey) => {
+    const f = an.f ?? an;
+    const [k, b, a0] = an.durum ?? durum(f);
     const x = Math.max(0, a0 - 1); const a = Math.min(1, a0); const cx = 0.64 * x ** 1.6;
     const son = k === 2;
     const ilerleme = k + (son ? 0 : yumusak(a));
@@ -209,12 +221,14 @@ export const sahne = (f, dikey) => {
             dolgu: 620 * Math.max(0, 1 - t / 1.5) ** 1.3,
         };
     });
-    const uzak = 5.9 - 0.3 * b - (son ? 0.8 : 6.1) * yumusak(a) - 4.2 * cx;
-    const sap = son ? 1 - yumusak(a) : 1;
-    const s = Math.sin(a * Math.PI);
+    const e = yumusak(a);
+    // 6.2 ve 2 * e: halka değişirken kamera bir öncekinin bittiği yerden sürer
+    const uzak = 5.9 - 0.3 * b - (son ? 0.8 : 6.2) * e - 4.2 * cx;
+    const sap = son ? 1 - e : 1;
+    const s = Math.sin(e * Math.PI);
     return {
         halkalar,
-        goz: [0.25 * sap * Math.sin(k * 2 + a * 3), -0.2 * sap * Math.cos(k * 2 + a * 3), -k * ARALIK + uzak],
+        goz: [0.25 * sap * Math.sin(k * 2 + e * 2), -0.2 * sap * Math.cos(k * 2 + e * 2), -k * ARALIK + uzak],
         egim: 0.02 * s, donme: 0.1 * s * (k % 2 ? 1 : -1),
     };
 };
@@ -301,9 +315,10 @@ export function gecitCizer(tuval) {
     return {
         gl,
         hazirla,
-        ciz: (f, W, H, fx = 0, fy = 0) => {
+        ciz: (an, W, H, fx = 0, fy = 0) => {
             const dikey = W < H;
-            const s = sahne(f, dikey);
+            const f = an.f ?? an;
+            const s = sahne(an, dikey);
             const { M, piksel } = kameraMatrisi(s, W, H, dikey, fx, fy);
             // Açıklığın içi: girişte üstteki sayfa, çıkışta alttaki sayfa görünür; arada karanlık
             const karanlik = f < 48 ? sik((f - 30) / 18) : sik((165 - f) / 18);
