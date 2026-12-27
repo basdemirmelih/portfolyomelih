@@ -50,7 +50,7 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
     const zayif = mobil && ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3);
     const ADET = mobil ? (zayif ? 8000 : 12000) : 30000;
     // Nokta bulutunda 1.5 üstü çözünürlük gözle fark edilmez ama GPU yükünü ikiye katlar.
-    const dpr = Math.min(window.devicePixelRatio || 1, mobil ? 1 : 1.5);
+    let dpr = Math.min(window.devicePixelRatio || 1, mobil ? 1 : 1.5);
     renderer.setPixelRatio(dpr);
     kap.appendChild(renderer.domElement);
 
@@ -290,7 +290,26 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
     let raf = 0;
     let gorunurlukSon = -1;
 
-    const kare = () => {
+    // Yavaş ekran kartı: parçacıklar çizilirken kareler sürekli gecikiyorsa çözünürlük kademe kademe iner
+    // (hareket ve parçacık sayısı aynı kalır). Yetişen bilgisayarlarda hiçbir şey değişmez.
+    let olcum = []; let olcumT = 0;
+    const yukuOlc = (simdiT) => {
+        if (mobil || dpr <= 0.8) return;
+        const ara = simdiT - olcumT; olcumT = simdiT;
+        if (ara <= 0 || ara > 200) return; // sekme değişimi, sahneye yeni giriş
+        olcum.push(ara);
+        if (olcum.length < 40) return;
+        const orta = olcum.sort((a, b) => a - b)[20];
+        olcum = [];
+        if (orta < 24) return;
+        const eski = dpr;
+        dpr = dpr > 1 ? 1 : 0.8;
+        renderer.setPixelRatio(dpr);
+        u.uSize.value *= dpr / eski;
+        u.uMaxSize.value = 9 * dpr;
+    };
+
+    const kare = (simdiT = 0) => {
         raf = requestAnimationFrame(kare);
         const k = kaydirma();
         const t = saat.getElapsedTime();
@@ -457,7 +476,7 @@ export function motorKur(kap, { renk, kaydirma, mobil, hareketAzalt }) {
             kap.style.opacity = String(opaklik);
             gorunurlukSon = opaklik;
         }
-        if (opaklik > 0.001) renderer.render(sahne, kamera);
+        if (opaklik > 0.001) { renderer.render(sahne, kamera); yukuOlc(simdiT); }
     };
     kare();
 

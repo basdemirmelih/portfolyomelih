@@ -8,6 +8,9 @@ const ORAN = { yatay: 1440 / 810, dikey: 576 / 1024 };
 // Son karedeki açıklığın merkezi ve yarıçapı (görselin genişliğine/yüksekliğine oranla)
 const MERCEK = { yatay: { x: 0.59, y: 0.435, r: 0.255 }, dikey: { x: 0.5, y: 0.376, r: 0.49 } };
 
+// Bu kareler arasında film ekranın her noktasını örter (saydam yeri kalmaz)
+const ORTULU = [49, 146];
+
 const dosya = (tur, i) => `${KLASOR[tur]}/${String(i).padStart(3, '0')}.webp`;
 
 // Önce seyrek kareler iner (film hemen oynatılabilir), sonra araları dolar.
@@ -33,8 +36,14 @@ function kur(tuval, bolum, kare) {
     let simdi = kare.current;
     let sonHedef = simdi; let yon = 1;
     let fx = 0; let fy = 0; let hx = 0; let hy = 0;
-    let sonCizim = '';
+    let sonCizim = ''; let ortulu = false;
     let raf = 0; let gorunur = false; let t0 = 0;
+    // Açık (çözülmüş) tutulan kare sayısı: bir duraktan sonrakine kadar bütün kareler, ziyaretçi
+    // metni okurken hazırlanır; geçiş başlayınca çözme beklenmez.
+    const azBellek = (navigator.deviceMemory || 8) < 4;
+    const SAKLA = azBellek ? 16 : fare ? 40 : 32;
+    const ILERI = azBellek ? 10 : fare ? 30 : 24;
+    const GERI = azBellek ? 3 : fare ? 8 : 6;
 
     const bosalt = () => { acik.forEach((b) => b.close?.()); acik = new Map(); cozulen = new Set(); };
 
@@ -101,6 +110,9 @@ function kur(tuval, bolum, kare) {
         const o = Math.round(simdi);
         const a = acik.has(o) ? o : enYakin(simdi);
         if (a < 0) return;
+        // Film ekranı tamamen kapladığında arkadaki zemin ve dokular hiç çizilmez
+        const kapali = a >= ORTULU[0] && a <= ORTULU[1] && bolum.getBoundingClientRect().top <= 0;
+        if (kapali !== ortulu) { ortulu = kapali; document.documentElement.classList.toggle('film-kapali', kapali); }
         const im = `${a}|${fx.toFixed(4)}|${fy.toFixed(4)}`;
         if (im === sonCizim) return;
         sonCizim = im;
@@ -133,13 +145,21 @@ function kur(tuval, bolum, kare) {
 
         const o = Math.round(simdi);
         coz(o); // önce görünen kare, sonra gidilen yön
-        for (let n = 1; n <= 9; n += 1) {
-            coz(Math.max(0, Math.min(KARE - 1, o + n * yon)));
-            if (n <= 3) coz(Math.max(0, Math.min(KARE - 1, o - n * yon)));
+        // Hızlı kaydırmada ara kareler zaten görülmez: atlanır ki çözme geride kalmasın
+        const adim = Math.abs(fark) > 14 ? 3 : Math.abs(fark) > 7 ? 2 : 1;
+        for (let n = adim; n <= ILERI && cozulen.size < 4; n += adim) {
+            const i = o + n * yon;
+            if (i >= 0 && i < KARE) coz(i);
         }
-        if (acik.size > 16) {
-            const uzak = [...acik.keys()].sort((a, b) => Math.abs(b - o) - Math.abs(a - o));
-            uzak.slice(0, acik.size - 16).forEach((i) => { acik.get(i).close?.(); acik.delete(i); });
+        for (let n = 1; n <= GERI && cozulen.size < 4; n += 1) {
+            const i = o - n * yon;
+            if (i >= 0 && i < KARE) coz(i);
+        }
+        if (acik.size > SAKLA) {
+            // Geride kalan kareler önce bırakılır
+            const uzaklik = (i) => { const d = (i - o) * yon; return d < 0 ? -d * (ILERI / GERI) : d; };
+            const uzak = [...acik.keys()].sort((a, b) => uzaklik(b) - uzaklik(a));
+            uzak.slice(0, acik.size - SAKLA).forEach((i) => { acik.get(i).close?.(); acik.delete(i); });
         }
         ciz();
         if (gorunur) raf = requestAnimationFrame(dongu);
@@ -153,11 +173,15 @@ function kur(tuval, bolum, kare) {
     const io = new IntersectionObserver(([g]) => {
         gorunur = g.isIntersecting;
         if (gorunur && !raf) { t0 = performance.now(); raf = requestAnimationFrame(dongu); }
-        if (!gorunur) { cancelAnimationFrame(raf); raf = 0; }
+        if (!gorunur) {
+            cancelAnimationFrame(raf); raf = 0; ortulu = false;
+            document.documentElement.classList.remove('film-kapali');
+        }
     }, { rootMargin: '30% 0px' });
     io.observe(bolum);
 
     return () => {
+        document.documentElement.classList.remove('film-kapali');
         iptal.abort(); ro.disconnect(); io.disconnect(); cancelAnimationFrame(raf); bosalt();
         window.removeEventListener('pointermove', fareOynadi);
     };

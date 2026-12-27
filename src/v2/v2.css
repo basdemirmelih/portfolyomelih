@@ -448,6 +448,8 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
 .hak-renk { position: absolute; top: 230vh; top: 230svh; height: 1px; width: 1px; }
 .hak-sahne { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; isolation: isolate; }
 .gecit { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+/* Film ekranı tamamen örterken arkadaki sabit katmanlar kapatılır (GecitFilmi.js) */
+.film-kapali :is(.renk-katman, .kar-zemin, .kar-sis, .parcacik-tuval) { visibility: hidden !important; }
 
 .hak-etiket.hak-etiket { color: var(--yazi); }
 .hak-etiket { position: absolute; left: var(--kenar); top: clamp(5.4rem, 12svh, 7rem); }
