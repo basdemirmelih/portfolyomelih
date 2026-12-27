@@ -240,7 +240,7 @@ const Calismalar = () => {
                     <span className="baslik-satir genis-baslik-ince"><span>ve başarılar</span></span>
                 </h2>
                 <p className="calismalar-giris belir" data-belir>
-                    Staj, laboratuvar ve yarışmalardan kanıtlar. Ayrıntısını görmek için bir kartın üzerine gel ya da dokun.
+                    Staj, laboratuvar ve yarışmalardan kanıtlar. Ayrıntısını görmek için bir kartın üzerine gelin ya da dokunun.
                 </p>
             </div>
             <div className="askilar">

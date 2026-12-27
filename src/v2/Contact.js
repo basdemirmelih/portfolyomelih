@@ -6,7 +6,7 @@ import Izgara from './Izgara';
 
 // Mektuptaki "… için yazıyorum" boşluğu
 const KONULAR = ['Bir iş', 'Bir staj', 'Bir proje', 'Tanışmak'];
-const NOT = 'Eklemek istediğin bir şey varsa buraya yaz.';
+const NOT = 'Eklemek istediğiniz bir şey var mı?';
 
 // Yazı kadar yer kaplayan boşluk: gizli eşi (::after) genişliği belirler
 const Bosluk = ({ deger, ipucu, children }) => (
@@ -24,7 +24,7 @@ const Contact = () => {
     const [konu, setKonu] = useState(KONULAR[0]);
     const [giden, setGiden] = useState(''); // gönderenin adı: teşekkürde kullanılır
 
-    // "BANA ULAŞABİLİRSİN" satırı tam genişliğe otursun (uzun olduğu için kendiliğinden küçülür).
+    // "BANA ULAŞABİLİRSİNİZ" satırı tam genişliğe otursun (uzun olduğu için kendiliğinden küçülür).
     useEffect(() => {
         const baslik = kok.current.querySelector('.iletisim-dev');
         const ic = baslik.querySelector('.iletisim-dev-ic');
@@ -142,7 +142,7 @@ const Contact = () => {
 
     const epostaUygulamasi = () => {
         const baslik = encodeURIComponent(`Portfolyo: ${ad}, ${konu.toLocaleLowerCase('tr')} için`);
-        const govde = encodeURIComponent(`Merhaba Melih, ben ${ad}. ${konu} için yazıyorum.\n\n${mesaj}\n\n${ad}${gonderen ? ` (${gonderen})` : ''}`);
+        const govde = encodeURIComponent(`Merhaba, ben ${ad}. ${konu} için size yazıyorum.\n\n${mesaj}\n\n${ad}${gonderen ? ` (${gonderen})` : ''}`);
         window.location.href = `mailto:${kisi.eposta}?subject=${baslik}&body=${govde}`;
     };
 
@@ -155,9 +155,9 @@ const Contact = () => {
     return (
         <footer className="iletisim" id="iletisim" ref={kok} data-renk="gece" aria-labelledby="iletisim-baslik">
             <Izgara />
-            <h2 id="iletisim-baslik" className="iletisim-dev" data-belir aria-label="Bana ulaşabilirsin">
+            <h2 id="iletisim-baslik" className="iletisim-dev" data-belir aria-label="Bana ulaşabilirsiniz">
                 <span className="iletisim-dev-ic" aria-hidden="true">
-                    {'BANA ULAŞABİLİRSİN'.split('').map((h, i) => (
+                    {'BANA ULAŞABİLİRSİNİZ'.split('').map((h, i) => (
                         <span className="harf-kap" key={i} style={{ '--s': i }}>
                             {h === 'İ'
                                 ? <span className="harf harf--i">I</span>
@@ -171,30 +171,30 @@ const Contact = () => {
             <div className="iletisim-izgara" data-belir>
                 {durum === 'gonderildi' ? (
                     <div className="mektup mektup--gitti" role="status">
-                        <p className="mektup-metin">Mesajın ulaştı{giden && `, ${giden}`}. Teşekkürler, genelde bir gün içinde dönerim.</p>
-                        <button type="button" className="metin-dugme" onClick={() => setDurum('bos')}>Bir mesaj daha yaz</button>
+                        <p className="mektup-metin">Mesajınız ulaştı{giden && `, ${giden}`}. Teşekkür ederim, genelde bir gün içinde dönerim.</p>
+                        <button type="button" className="metin-dugme" onClick={() => setDurum('bos')}>Yeni mesaj yazın</button>
                     </div>
                 ) : (
                     <form className="mektup sirali" onSubmit={gonder}>
                         <p className="durum"><span className="durum-nokta" aria-hidden="true" />İş, staj ve proje tekliflerine açığım</p>
                         <p className="mektup-metin">
-                            Merhaba Melih, ben{' '}
-                            <span className="bitisik"><Bosluk deger={ad} ipucu="adın soyadın">
-                                <input value={ad} onChange={(e) => setAd(e.target.value)} placeholder="adın soyadın" aria-label="Adın soyadın" required autoComplete="name" />
+                            Merhaba, ben{' '}
+                            <span className="bitisik"><Bosluk deger={ad} ipucu="adınız soyadınız">
+                                <input value={ad} onChange={(e) => setAd(e.target.value)} placeholder="adınız soyadınız" aria-label="Adınız soyadınız" required autoComplete="name" />
                             </Bosluk>.</span>{' '}
                             <Bosluk deger={konu}>
-                                <select value={konu} onChange={(e) => setKonu(e.target.value)} aria-label="Ne için yazıyorsun">
+                                <select value={konu} onChange={(e) => setKonu(e.target.value)} aria-label="Ne için yazıyorsunuz">
                                     {KONULAR.map((k) => <option key={k}>{k}</option>)}
                                 </select>
                             </Bosluk>{' '}
-                            için yazıyorum. Bana{' '}
-                            <Bosluk deger={gonderen} ipucu="e-posta adresin">
-                                <input type="email" value={gonderen} onChange={(e) => setGonderen(e.target.value)} placeholder="e-posta adresin" aria-label="E-posta adresin" required autoComplete="email" />
+                            için size yazıyorum. Bana{' '}
+                            <Bosluk deger={gonderen} ipucu="e-posta adresiniz">
+                                <input type="email" value={gonderen} onChange={(e) => setGonderen(e.target.value)} placeholder="e-posta adresiniz" aria-label="E-posta adresiniz" required autoComplete="email" />
                             </Bosluk>{' '}
-                            adresinden ulaşabilirsin.
+                            adresinden ulaşabilirsiniz.
                         </p>
                         <div className="bosluk bosluk--not" data-deger={mesaj ? `${mesaj} ` : NOT}>
-                            <textarea value={mesaj} onChange={(e) => setMesaj(e.target.value)} placeholder={NOT} aria-label="Mesajın (isteğe bağlı)" rows={1} />
+                            <textarea value={mesaj} onChange={(e) => setMesaj(e.target.value)} placeholder={NOT} aria-label="Mesajınız (isteğe bağlı)" rows={1} />
                         </div>
                         <input
                             className="tuzak" type="text" tabIndex={-1} autoComplete="off" aria-hidden="true"
@@ -208,9 +208,9 @@ const Contact = () => {
                                 {(durum === 'hata' || durum === 'onay') ? (
                                     <>
                                         {durum === 'onay'
-                                            ? 'Mesaj kutum şu an kurulum aşamasında, mesajın iletilemedi.'
+                                            ? 'Mesaj kutum şu an kurulum aşamasında, mesajınız iletilemedi.'
                                             : 'Mesaj şu an gönderilemedi.'}{' '}
-                                        <button type="button" className="metin-dugme" onClick={epostaUygulamasi}>E-posta uygulamanla gönder</button>
+                                        <button type="button" className="metin-dugme" onClick={epostaUygulamasi}>E-posta uygulamanızla gönderin</button>
                                     </>
                                 ) : 'Genelde bir gün içinde dönerim.'}
                             </p>
@@ -219,7 +219,7 @@ const Contact = () => {
                 )}
 
                 <div className="dogrudan sirali">
-                    <h3 className="dogrudan-baslik">Doğrudan ulaş</h3>
+                    <h3 className="dogrudan-baslik">Doğrudan iletişim</h3>
                     <div className="eposta-kutu">
                         <a className="eposta" href={`mailto:${kisi.eposta}`}>{kisi.eposta}</a>
                         <button type="button" className="kopyala" onClick={kopyala} aria-live="polite">
