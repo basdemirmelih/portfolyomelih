@@ -501,7 +501,7 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
 }
 
 /* Ekran kartı çizimi yoksa: tek görsel, açık renk yazı */
-.hakkimda--sade { --zemin: #0F1012; --yazi: #ECEAE4; --soluk: #8F9095; }
+.hakkimda--sade { --zemin: #0F1012; --yazi: #ECEAE4; --soluk: #8F9095; color: var(--yazi); }
 .hakkimda--sade .hak-sahne { background: #0F1012 var(--ilk-kare) 50% 50% / cover no-repeat; }
 .hakkimda--sade .gecit { display: none; }
 
