@@ -11,8 +11,8 @@ const harfler = (metin) => metin.split('').map((h, i) => (
 
 // Giriş: yüz sağda. Bilgisayarda BAŞDEMİR başın arkasından, MELİH önden geçer; telefonda ad çenenin altında
 // kazağın üstündedir. Hiçbir harf yüzün önüne gelmez.
-// Sayfa karanlık açılır, ışık soldan gelip yüzü ve harfleri sırayla ortaya çıkarır. Bilgisayarda gölge
-// fareyle derinleşip açılır, telefonda kendiliğinden çok yavaş. Aşağı kaydırınca ışık çekilir.
+// Sayfa karanlık açılır, ışık soldan gelip yüzü ve harfleri sırayla ortaya çıkarır. Bilgisayarda ışık
+// fareyi izler, telefonda kendiliğinden yavaşça gidip gelir. Aşağı kaydırınca geldiği yere çekilir.
 const Hero = () => {
     const kok = useRef(null);
 
@@ -47,35 +47,44 @@ const Hero = () => {
         const tuval = bolum.querySelector('.giris-gorsel canvas');
         const cizim = bolum.querySelector('.giris-gorsel img');
 
-        // acilis: 0 karanlık, 1 yerinde. cekil: kaydırdıkça 0'dan 1'e. golge: 0 çizimin kendisi, büyüdükçe derin.
-        const DURUS = 0.5;
-        const i = { acilis: 0, cekil: 0, golge: DURUS };
-        let hedef = DURUS;
-        let isik = null; let kapandi = false; let sonCizim = 0; let t0 = 0;
+        // Işık: yon derece (0 karşıdan, -90 tam soldan). Dururken yüzün sağ yarısı gölgededir.
+        // on: ön ışık, kenar: arkadan gelen ince ışık, cekil: kaydırdıkça 0'dan 1'e.
+        const DURUS = -54; const YUKSEK = 24;
+        const i = { yon: DURUS, yukseklik: YUKSEK, supur: -62, on: 0, kenar: 0, cekil: 0 };
+        const hedef = { yon: DURUS, yukseklik: YUKSEK };
+        const arkada = window.matchMedia('(min-width: 861px) and (orientation: landscape)'); // ad başın arkasında mı
+        let isik = null; let kapandi = false; let sonCizim = 0; let t0 = 0; let acildi = false;
         const kare = (t, dt) => {
             if (!isik || i.cekil >= 1) return;
-            if (telefon && i.acilis >= 1) {
+            if (telefon && acildi) {
                 if (t - sonCizim < 0.03 && !i.kayiyor) return; // durgunken saniyede 30 kare yeter
                 if (!t0) t0 = t;
-                hedef = DURUS + 1.1 * (1 - Math.cos((t - t0) * 0.5)); // gölge yavaşça derinleşip açılır
+                hedef.yon = DURUS + 19 * Math.sin((t - t0) * 0.62); // ışık yüzde yavaşça gidip gelir
+                hedef.yukseklik = YUKSEK + 7 * Math.sin((t - t0) * 0.41);
             }
             sonCizim = t;
-            i.golge += (hedef - i.golge) * (1 - Math.exp(-dt / 260));
-            const kapali = Math.max((1 - i.acilis) * (1 - i.acilis), i.cekil); // karanlıkta gölge en derin
-            isik.ciz(i.golge + (6 - i.golge) * kapali, i.acilis * (1 - i.cekil) ** 1.5);
+            const yaklas = 1 - Math.exp(-dt / 240);
+            i.yon += (hedef.yon - i.yon) * yaklas;
+            i.yukseklik += (hedef.yukseklik - i.yukseklik) * yaklas;
+            // Kaydırınca ışık geldiği yere, arkaya döner; en son yalnız kenar çizgisi kalır.
+            const yon = i.yon + i.supur + (-125 - i.yon) * i.cekil;
+            const yan = Math.min(1, Math.max(0, (-yon - 20) / 45)); // ışık yandayken kenar belirginleşir
+            isik.ciz(yon, i.yukseklik, i.on * (1 - i.cekil), i.kenar * (0.25 + 0.75 * yan) * (1 - i.cekil ** 3), arkada.matches ? 1 : 0);
         };
 
         const ac = contextSafe(() => {
             gsap.timeline()
-                .to(i, { acilis: 1, duration: 2.1, ease: 'power2.out' }, 0.1)
-                .fromTo('.isim .harf', { opacity: 0 }, { opacity: 1, duration: 0.9, stagger: 0.05, ease: 'power2.inOut', clearProps: 'opacity' }, 0.45)
-                .from('.giris-alt > *, .giris-dip > *', { y: 14, opacity: 0, duration: 0.8, stagger: 0.07, ease: 'power3.out' }, 1.15);
+                .to(i, { kenar: 1, duration: 1.1, ease: 'power2.out' }, 0.05) // önce yalnız siluetin çizgisi
+                .to(i, { on: 1, duration: 0.9, ease: 'power1.out' }, 0.55)
+                .to(i, { supur: 0, duration: 2.3, ease: 'power2.inOut', onComplete: () => { acildi = true; } }, 0.45) // sonra ışık yüzü süpürür
+                .fromTo('.isim .harf', { opacity: 0 }, { opacity: 1, duration: 0.9, stagger: 0.05, ease: 'power2.inOut', clearProps: 'opacity' }, 0.95)
+                .from('.giris-alt > *, .giris-dip > *', { y: 14, opacity: 0, duration: 0.8, stagger: 0.07, ease: 'power3.out' }, 1.7);
         });
         gsap.set('.isim .harf', { opacity: 0 });
         gsap.set(cizim, { opacity: 0 });
         portreIsikKur(tuval, cizim).then((k) => {
             if (kapandi) { k.yokEt(); return; }
-            isik = k; k.ciz(6, 0);
+            isik = k; k.ciz(-119, YUKSEK, 0, 0, 0);
             tuval.addEventListener('webglcontextlost', () => { isik = null; tuval.style.display = 'none'; gsap.set(cizim, { opacity: 1 }); });
             gsap.ticker.add(kare);
             ac();
@@ -100,9 +109,11 @@ const Hero = () => {
             const nx = e.clientX / window.innerWidth - 0.5;
             const ny = e.clientY / window.innerHeight - 0.5;
             katmanlar.forEach((k) => { k.x(nx * k.kat); k.y(ny * k.kat * 0.5); });
-            hedef = 3.3 - 3.5 * (e.clientX / window.innerWidth); // fare solda: gölge derin, sağda: yüz açılır
+            // Işık fareyi izler: sola gittikçe yüz karanlığa girer, yüzün önünde açılır
+            hedef.yon = -74 + 56 * Math.min(1, e.clientX / window.innerWidth / 0.72);
+            hedef.yukseklik = YUKSEK - ny * 26;
         });
-        const birak = () => { hedef = DURUS; };
+        const birak = () => { hedef.yon = DURUS; hedef.yukseklik = YUKSEK; };
         bolum.addEventListener('pointermove', hareket);
         bolum.addEventListener('pointerleave', birak);
 
@@ -152,11 +163,11 @@ const Hero = () => {
             <div className="giris-gorsel">
                 <div className="giris-gorsel-ic">
                     <img
-                        src="/images/portre-1080.webp"
-                        srcSet="/images/portre-720.webp 720w, /images/portre-1080.webp 1080w, /images/portre-1500.webp 1500w"
-                        sizes="(max-width: 860px) 130vw, 94vh"
-                        width="1080"
-                        height="1351"
+                        src="/images/portre-1600.webp"
+                        srcSet="/images/portre-900.webp 900w, /images/portre-1600.webp 1600w, /images/portre-2400.webp 2400w"
+                        sizes="(max-width: 860px) 130vw, 109vh"
+                        width="1600"
+                        height="2002"
                         alt="Melih Başdemir’in portresi"
                         fetchpriority="high"
                     />
