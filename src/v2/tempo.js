@@ -1,6 +1,6 @@
 import { araDurum } from './gecitCizer';
 
-// Telefonda Hakkımda'nın temposu. Konum "durak" birimiyle ölçülür: -1 Yetenekler, 0 araç duvarı, 1-3 başlıklar,
+// Hakkımda'nın temposu. Konum "durak" birimiyle ölçülür: -1 Yetenekler, 0 araç duvarı, 1-3 başlıklar,
 // 4 kısa bilgiler, 5 Çalışmalar. İki durak arası her zaman 1'dir.
 
 // Durakların bölüm başından uzaklığı, sahne boyu cinsinden
@@ -50,4 +50,6 @@ export const durakKaresi = (x) => {
 const SINIR = [[0.8, -1], [1.2, 0], [1.66, 0.5], [2.2, 1], [2.66, 1.5], [3.2, 2], [3.62, 2.5], [4.45, 3], [Infinity, 3.5]];
 export const durakMetni = (x) => SINIR.find(([s]) => x < s)[1];
 
-export const dokunmatikDuraklar = () => window.matchMedia('(pointer: coarse) and (min-height: 541px)').matches;
+// Bir kaydırma = bir durak: telefonda parmak, bilgisayarda tekerlek, dokunmatik yüzey ve klavye (duraklar.js)
+export const fareVar = () => window.matchMedia('(pointer: fine)').matches;
+export const duraklaIlerler = () => fareVar() || window.matchMedia('(pointer: coarse) and (min-height: 541px)').matches;

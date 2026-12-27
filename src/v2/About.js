@@ -3,7 +3,7 @@ import { hareketAzalt } from '../lib/anim';
 import { desifre } from '../lib/belir';
 import Gecit from './Gecit';
 import { duraklariKur } from './duraklar';
-import { dokunmatikDuraklar, durakKaresi, durakKonumu, durakMetni } from './tempo';
+import { duraklaIlerler, durakKaresi, durakKonumu, durakMetni } from './tempo';
 
 const azaltildi = hareketAzalt();
 
@@ -44,8 +44,8 @@ const kareBul = (p) => {
 const SINIR = [[-0.045, -1], [0.15, 0], [0.27, 0.5], [0.47, 1], [0.59, 1.5], [0.79, 2], [0.865, 2.5], [1.1, 3], [9, 3.5]].map(oran);
 const durumBul = (p) => SINIR.find(([x]) => p < x)[1];
 
-// Telefonda sarmalın konumu "durak" birimiyle izlenir ve her durak arası eşit tempoda oynar (tempo.js).
-const durakli = !azaltildi && dokunmatikDuraklar();
+// Sarmalın konumu "durak" birimiyle izlenir ve her durak arası eşit tempoda oynar (tempo.js).
+const durakli = !azaltildi && duraklaIlerler();
 const kareSec = durakli ? durakKaresi : (f) => f;
 
 const sinif = (i, durum) => (i === durum ? 'perde--aktif' : i < durum ? 'perde--gecti' : '');
@@ -55,7 +55,7 @@ const sinif = (i, durum) => (i === durum ? 'perde--aktif' : i < durum ? 'perde--
 const About = () => {
     const kok = useRef(null);
     const kare = useRef(0);
-    const suruluyor = useRef(false); // telefonda konumu parmak hareketi veriyor (duraklar.js), kaydırma değil
+    const suruluyor = useRef(false); // konumu kaydırma hareketi veriyor (duraklar.js), sayfanın yeri değil
     const [durum, setDurum] = useState(azaltildi ? 0 : -1);
 
     useEffect(() => {

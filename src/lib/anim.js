@@ -10,7 +10,8 @@ ScrollTrigger.config({ ignoreMobileResize: true });
 // Lenis örneği App içinde kurulur; menü ve "başa dön" buradan erişir.
 // programli: menü bağlantısıyla yapılan kaydırma sürerken true (kaydırma kilidi bunu yakalamaz).
 // sahne: Yetenekler'in durakları (ParticleStage kurar, duraklar.js kullanır).
-export const kaydirici = { lenis: null, programli: false, sahne: null };
+// kilitli(): bilgisayarda Yetenekler'in kilidi bir alana gidiyor mu. sarmal: sayfayı şu an duraklar.js sürüyor.
+export const kaydirici = { lenis: null, programli: false, sahne: null, kilitli: () => false, sarmal: false };
 
 export const hareketAzalt = () =>
     typeof window !== 'undefined' &&

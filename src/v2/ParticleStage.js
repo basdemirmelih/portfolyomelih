@@ -113,6 +113,8 @@ const ParticleStage = ({ fontlarHazir }) => {
             const y = lenis.scroll;
             const yon = Math.sign(y - oncekiY);
             oncekiY = y;
+            // Sarmaldan geliniyor (duraklar.js): son alana varınca orada durulur
+            if (kaydirici.sarmal) { durak = y < tetik.end + 3 ? SON : null; cikiyor = false; return; }
             // Menü bağlantısıyla yapılan kaydırma kilide takılmaz. Kilit o sırada bir durağa gidiyorsa
             // menü kaydırması onu geçersiz kılar: kilidin bitişi hiç gelmeyeceği için burada bırakılır.
             if (kaydirici.programli) { durak = null; kilitHedef = null; return; }
@@ -140,7 +142,7 @@ const ParticleStage = ({ fontlarHazir }) => {
             if (!kaydirici.lenis) { baglaZaman = setTimeout(bagla, 200); return; }
             lenisKapat = kaydirici.lenis.on('scroll', kaydirmaKilidi);
         };
-        if (tetik && !mobil) bagla();
+        if (tetik && !mobil) { bagla(); kaydirici.kilitli = () => kilitHedef !== null; }
 
         const giris = document.getElementById('basa');
         // Ad, parçacıklara dönüşürken satır satır söner. Opaklık her satıra ayrı yazılır: satırlar kendi
@@ -190,6 +192,7 @@ const ParticleStage = ({ fontlarHazir }) => {
         return () => {
             iptal = true;
             kaydirici.sahne = null;
+            kaydirici.kilitli = () => false;
             clearTimeout(baglaZaman);
             if (typeof lenisKapat === 'function') lenisKapat();
             motor.current?.yokEt();
