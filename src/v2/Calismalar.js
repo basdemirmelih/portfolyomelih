@@ -185,7 +185,7 @@ const Calismalar = () => {
         if (azalt || !telefon()) return undefined;
         const serit = kok.current.querySelector('.askilar');
         const icerik = serit.parentElement; const sahne = icerik.parentElement;
-        let tasma = 0; let oran = 0;
+        let tasma = 0; let oran = kaydirici.kartOrani; // sayfa aşağıda açıldıysa kartlar sondadır
         const yaz = () => {
             const t = telefon() ? oran : 0;
             serit.style.transform = t ? `translate3d(${(-kaydirici.kartYolu * t).toFixed(2)}px, 0, 0)` : '';

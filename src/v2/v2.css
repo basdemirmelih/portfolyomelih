@@ -1150,7 +1150,7 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
     .calismalar {
         --on: 600vh; pointer-events: none;
         margin-top: calc(var(--on) * -1 - 100vh); /* Hakkımda'nın -100vh boşluğuyla birleşir */
-        height: calc(var(--on) + 200vh); /* bir ekranı kartların yolu: görüntü dururken kartlar kayar */
+        height: calc(var(--on) + 100vh); /* kartlar kayarken sayfa hiç kaydırılmaz: ayrıca yol gerekmez */
     }
     .cal-hedef { top: var(--on); height: auto; bottom: 0; }
     .cal-sahne {

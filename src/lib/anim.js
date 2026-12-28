@@ -11,8 +11,9 @@ ScrollTrigger.config({ ignoreMobileResize: true });
 // programli: menü bağlantısıyla yapılan kaydırma sürerken true.
 // sahne: Yetenekler'in durakları (ParticleStage kurar, duraklar.js kullanır).
 // kartlar(0..1): telefonda Çalışmalar'ın kartlarını yana kaydırır, kartYolu: en çok kaç piksel (Calismalar.js kurar).
+// menuBitti: menü hareketi bitince çağrılır (duraklar.js).
 // suruluyor: duraklar.js bir hareket yürütüyor; süs çizimleri o sırada bekler.
-export const kaydirici = { lenis: null, programli: false, sahne: null, kartlar: null, kartYolu: 0, suruluyor: false };
+export const kaydirici = { lenis: null, programli: false, sahne: null, menuBitti: null, kartlar: null, kartOrani: 0, kartYolu: 0, suruluyor: false };
 
 export const hareketAzalt = () =>
     typeof window !== 'undefined' &&
@@ -47,6 +48,7 @@ let gitRaf = 0;
 const gitBitir = (sonVaris) => {
     cancelAnimationFrame(gitRaf); gitRaf = 0;
     kaydirici.programli = false; varis = sonVaris;
+    kaydirici.menuBitti?.();
 };
 if (typeof window !== 'undefined') window.addEventListener('touchstart', () => { if (gitRaf) gitBitir(0); }, { passive: true, capture: true });
 

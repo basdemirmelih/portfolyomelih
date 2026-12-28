@@ -81,9 +81,6 @@ const About = () => {
             if (Math.abs(x - Math.round(x)) < 0.004) x = Math.round(x); // piksel yuvarlaması durakta oynatmasın
             kare.current = durakli ? x : kareBul(p);
             arkayiBelirt(x);
-            // Kartlar ya baştadır ya sonda; arası duraklar.js'in. Yalnızca menüyle geçerken sayfayla birlikte akar.
-            const kart = Math.max(0, Math.min(1, -r.top / vh - EKRAN));
-            kaydirici.kartlar?.(kaydirici.programli ? kart : Math.round(kart));
             const yeni = durakli ? durakMetni(x) : durumBul(p);
             setDurum((d) => (d === yeni ? d : yeni));
         };
