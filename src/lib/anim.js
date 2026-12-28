@@ -10,7 +10,8 @@ ScrollTrigger.config({ ignoreMobileResize: true });
 // lenis: tekerleğin akıcı kaydırması, yalnızca bilgisayarda (App.js kurar); telefonda hep null.
 // programli: menü bağlantısıyla yapılan kaydırma sürerken true.
 // sahne: Yetenekler'in durakları (ParticleStage kurar, duraklar.js kullanır).
-export const kaydirici = { lenis: null, programli: false, sahne: null };
+// kartYolu: telefonda Çalışmalar'ın kartları yana kayarken kaydırılan uzunluk (Calismalar.js ölçer).
+export const kaydirici = { lenis: null, programli: false, sahne: null, kartYolu: 0 };
 
 export const hareketAzalt = () =>
     typeof window !== 'undefined' &&

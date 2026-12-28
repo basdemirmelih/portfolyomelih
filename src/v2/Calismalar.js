@@ -177,19 +177,32 @@ const Calismalar = () => {
         };
     }, [azalt]);
 
-    // Telefonda altı kart tek sırada durur. Bölüm ekrana yapışıktır: aşağı kaydırdıkça sıra yana kayar, son karttan
-    // sonra sayfa devam eder. Yana kaydırmak da aynı yolu yürütür (v2.css: "Telefon: kart yolu").
+    // Telefonda bölüm ekrana yapışıktır: aşağı kaydırdıkça iki sıra birlikte yana kayar, son kartlardan sonra sayfa
+    // devam eder. Yana kaydırmak da aynı yolu yürütür (v2.css: "Telefon: kart yolu"). İki sıra ekrana sığmıyorsa
+    // içerik kayarken taşan kadar yukarı çıkar, alttaki kartlar da tam görünür.
     useEffect(() => {
         if (azalt || !telefon()) return undefined;
         const hedef = kok.current.querySelector('.cal-hedef');
         const serit = kok.current.querySelector('.askilar');
-        let yol = 0; let son = -1;
+        const icerik = serit.parentElement; const sahne = icerik.parentElement;
+        let yan = 0; let tasma = 0; let yol = 0; let son = -1; // yan: kartların kaydığı, yol: bunun için kaydırılan
         const kaydir = () => {
             const p = telefon() ? Math.max(0, Math.min(yol, -hedef.getBoundingClientRect().top)) : 0;
             if (p === son) return;
-            son = p; serit.style.transform = p ? `translate3d(${-p}px, 0, 0)` : '';
+            son = p;
+            const t = yol ? p / yol : 0;
+            serit.style.transform = t ? `translate3d(${-yan * t}px, 0, 0)` : '';
+            icerik.style.transform = t ? `translate3d(0, ${-tasma * t}px, 0)` : '';
         };
-        const olc = () => { yol = Math.max(0, serit.offsetWidth + 2 * serit.offsetLeft - serit.parentElement.clientWidth); kaydir(); };
+        const olc = () => {
+            const dolgu = parseFloat(getComputedStyle(sahne).paddingBottom) || 0;
+            yan = Math.max(0, serit.offsetWidth - icerik.clientWidth);
+            tasma = Math.max(0, icerik.offsetTop + icerik.offsetHeight + dolgu - sahne.clientHeight);
+            yol = Math.round(Math.max(yan, tasma) * 1.5);
+            kaydirici.kartYolu = yol;
+            kok.current.style.setProperty('--kart-yolu', `${yol}px`);
+            son = -1; kaydir();
+        };
 
         let d = null; let raf = 0;
         const git = (y) => { // yalnızca kartların yolu içinde
@@ -212,13 +225,13 @@ const Calismalar = () => {
             if (!d.yatay) { d = null; return; }
             d.iz.push([e.timeStamp, p.clientX]);
             while (d.iz.length > 2 && e.timeStamp - d.iz[0][0] > 90) d.iz.shift();
-            git(d.bas - (p.clientX - d.x));
+            if (yan) git(d.bas - (p.clientX - d.x) * (yol / yan));
         };
         const birak = (e) => {
             const b = d; d = null;
-            if (!b?.yatay || b.iz.length < 2) return;
+            if (!b?.yatay || !yan || b.iz.length < 2) return;
             const [ta, xa] = b.iz[0]; const [tb, xb] = b.iz[b.iz.length - 1];
-            let hiz = e.timeStamp - tb > 80 || tb === ta ? 0 : Math.max(-3, Math.min(3, (xa - xb) / (tb - ta)));
+            let hiz = e.timeStamp - tb > 80 || tb === ta ? 0 : Math.max(-3, Math.min(3, (xa - xb) / (tb - ta))) * (yol / yan);
             let y = window.scrollY; let once = performance.now();
             const adim = (t) => {
                 const dt = Math.max(1, Math.min(50, t - once)); once = t;
@@ -228,7 +241,7 @@ const Calismalar = () => {
             if (Math.abs(hiz) > 0.05) raf = requestAnimationFrame(adim);
         };
         const ro = new ResizeObserver(olc);
-        ro.observe(serit); ro.observe(serit.parentElement);
+        ro.observe(serit); ro.observe(icerik); ro.observe(sahne);
         olc();
         window.addEventListener('scroll', kaydir, { passive: true });
         window.addEventListener('touchstart', dur, { passive: true });
@@ -237,7 +250,7 @@ const Calismalar = () => {
         serit.addEventListener('touchend', birak, { passive: true });
         serit.addEventListener('touchcancel', birak, { passive: true });
         return () => {
-            dur(); ro.disconnect(); serit.style.transform = '';
+            dur(); ro.disconnect(); serit.style.transform = ''; icerik.style.transform = ''; kaydirici.kartYolu = 0;
             window.removeEventListener('scroll', kaydir);
             window.removeEventListener('touchstart', dur);
             serit.removeEventListener('touchstart', basla);
@@ -314,18 +327,20 @@ const Calismalar = () => {
             <div className="cal-hedef" id="calismalar" />
             <div className="cal-sahne">
                 <Izgara />
-                <div className="calismalar-ust">
-                    <h2 id="calismalar-baslik" className="genis-baslik" data-belir>
-                        <span className="baslik-satir"><span>Çalışmalar</span></span>
-                        <span className="baslik-satir genis-baslik-ince"><span>ve başarılar</span></span>
-                    </h2>
-                    <p className="calismalar-giris belir" data-belir>
-                        Staj, laboratuvar ve yarışmalardan kanıtlar. Ayrıntısını görmek için bir kartın üzerine gelin ya da dokunun.
-                    </p>
-                </div>
-                <div className="askilar">
-                    {sira(0, 3)}
-                    {sira(3, 6)}
+                <div className="cal-ic">
+                    <div className="calismalar-ust">
+                        <h2 id="calismalar-baslik" className="genis-baslik" data-belir>
+                            <span className="baslik-satir"><span>Çalışmalar</span></span>
+                            <span className="baslik-satir genis-baslik-ince"><span>ve başarılar</span></span>
+                        </h2>
+                        <p className="calismalar-giris belir" data-belir>
+                            Staj, laboratuvar ve yarışmalardan kanıtlar. Ayrıntısını görmek için bir kartın üzerine gelin ya da dokunun.
+                        </p>
+                    </div>
+                    <div className="askilar">
+                        {sira(0, 3)}
+                        {sira(3, 6)}
+                    </div>
                 </div>
             </div>
         </section>

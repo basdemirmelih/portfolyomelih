@@ -254,12 +254,14 @@ export function duraklariKur(bolum, sahne, goster) {
     };
     const kay = (hiz) => { // hiz: px/ms; tarayıcının kendi yavaşlamasına yakın, en çok bir ekran gider: kartlar atlanmaz
         let h = sikistir(hiz, 0, (boy * 0.9) / 500); let y = window.scrollY; let once = performance.now();
+        // Kartların başından fırlatılan sayfa son kartta durur: önce kartlar, sonraki kaydırmada sayfa
+        const son = yeri(SON) + kaydirici.kartYolu; const sinir = kaydirici.kartYolu && y < son ? son : Infinity;
         const adim = (t) => {
             if (Math.abs(window.scrollY - y) > 40) { serbest = 0; return; } // sayfayı başka bir şey kaydırdı
             const dt = sikistir(t - once, 1, 50); once = t;
-            h *= Math.exp(-dt / 500); y += h * dt;
+            h *= Math.exp(-dt / 500); y = Math.min(sinir, y + h * dt);
             window.scrollTo({ top: y, behavior: 'instant' });
-            serbest = h > 0.015 && !kaydirici.programli ? requestAnimationFrame(adim) : 0;
+            serbest = h > 0.015 && y < sinir && !kaydirici.programli ? requestAnimationFrame(adim) : 0;
         };
         if (h > 0.05) serbest = requestAnimationFrame(adim);
     };

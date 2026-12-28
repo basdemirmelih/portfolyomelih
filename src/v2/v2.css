@@ -1148,24 +1148,19 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
    dört ekran önceden yapışır: aşağıdan yukarı fırlatılan parmağın ataleti bu yolda, görüntü dururken söner. */
 @media (pointer: coarse) and (min-height: 541px) and (prefers-reduced-motion: no-preference) {
     .calismalar {
-        --on: 400vh; --ara: 1.25rem; --ip: 34px;
-        --rozet-g: min(66vw, 280px, calc((100svh - 20.5rem) * .86));
-        --yol: max(0px, calc(6 * var(--rozet-g) + 5 * var(--ara) + 2 * var(--kenar) - 100vw));
+        --on: 400vh;
         margin-top: calc(var(--on) * -1 - 100vh); /* Hakkımda'nın -100vh boşluğuyla birleşir */
-        height: calc(var(--on) + 100vh + var(--yol) + 6vh); /* 6vh: son kart görülsün, sonra sayfa insin */
+        height: calc(var(--on) + 100vh + var(--kart-yolu, 0px) + 6vh); /* 6vh: son kart görülsün, sonra sayfa insin */
     }
     .cal-hedef { top: var(--on); height: auto; bottom: 0; }
     .cal-sahne {
         position: sticky; top: 0; height: 100vh; pointer-events: none;
         opacity: var(--belirme, 0); will-change: opacity; /* About.js */
-        padding: 5.75rem var(--kenar) calc(1.5rem + 100vh - 100svh);
-        display: flex; flex-direction: column;
+        padding: 5.25rem var(--kenar) calc(.5rem + 100vh - 100svh);
     }
     .kartlar-acik .cal-sahne { pointer-events: auto; }
-    .askilar { flex-direction: row; gap: var(--ara); width: max-content; margin: auto 0; will-change: transform; touch-action: pan-y pinch-zoom; }
+    .cal-ic { will-change: transform; }
+    .askilar { width: max-content; min-width: 100%; will-change: transform; touch-action: pan-y pinch-zoom; }
     html.durakli .askilar, html.durakli .askilar-sira > ul { touch-action: pinch-zoom; }
-    .askilar-sira > ul { justify-content: flex-start; gap: var(--ara); margin: 0; padding: 0; overflow: visible; scroll-snap-type: none; touch-action: inherit; }
-    .aski { --ip: inherit; --rozet-g: inherit; flex: none; }
-    .rozet { min-height: 0; }
-    .ray { left: calc(var(--ara) * -1); right: 0; background: color-mix(in srgb, var(--yazi) 22%, transparent); }
+    .askilar-sira > ul { margin: 0; padding: 0 0 .5rem; overflow: visible; scroll-snap-type: none; touch-action: inherit; }
 }
