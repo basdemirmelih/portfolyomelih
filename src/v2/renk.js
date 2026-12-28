@@ -1,4 +1,5 @@
-import { gsap, ScrollTrigger } from '../lib/anim';
+import { gsap, ScrollTrigger, hareketAzalt, kaydirici } from '../lib/anim';
+import { telefon } from './tempo';
 
 // Palet: kömür ve kar. Sayfa yalnızca iki kez "nefes alır": koyudan sise, sisten tekrar koyuya.
 // zemin/yazi/soluk/vurgu/sinyal sayfa renkleri; pk/pa parçacıkların gölge ve ışık renkleri;
@@ -79,6 +80,52 @@ export function uygula() {
     dokulariGuncelle();
 }
 
+// Telefonda üst satır ve ekranın altındaki ince şerit renk geçişini kare kare izler; Safari kendi üst ve alt
+// çubuğunun rengini bu iki sabit öğeden alır. Değişken yalnızca bu öğelere yazılır, sayfa yeniden hesaplanmaz.
+let ust = null; let serit = null; let etiket = null;
+const barZemini = (oran) => {
+    if (!ust) return;
+    ogeYaz(ust, '--zemin', renk.zemin);
+    serit.style.backgroundColor = renk.zemin;
+    ust.toggleAttribute('data-akan', oran > 0 && oran < 1); // akarken CSS geçişi araya girip geciktirmesin
+};
+const barYazisi = (p) => {
+    if (!ust) return;
+    ogeYaz(ust, '--yazi', p.yazi);
+    ogeYaz(etiket, '--yazi', p.yazi);
+};
+
+// Sarmalın açık halkasından koyusuna geçiş, telefonda sayfanın yerine değil hareketin kendisine bağlıdır: sayfa
+// hareket sırasında kaydırılmaz (duraklar.js), ona bağlı renk en sonda birden değişiyordu. x: durak birimi.
+const HAK_BAS = 1.2; const HAK_SON = 1.82;
+let hak = null; let sonX = 0;
+// Kökteki değişkenler bütün sayfayı yeniden hesaplatır; ekranı sarmal kaplarken hareketin bitmesi beklenir.
+const kokBekle = () => {
+    if (hak && kaydirici.suruluyor && sonX > 0.9 && sonX < 3.7) return;
+    gsap.ticker.remove(kokBekle);
+    if (!hak) return;
+    const p = hak.t >= 0.5 ? hak.hedef : hak.kaynak;
+    sayfaRenkleri(p); yaziRenkleri(p);
+};
+const hakUygula = () => {
+    const oran = 0.5 - 0.5 * Math.cos(Math.PI * hak.t);
+    const p = hak.t >= 0.5 ? hak.hedef : hak.kaynak;
+    ZEMIN_ALANLARI.forEach((a) => { renk[a] = hak.ara[a](oran); });
+    YAZI_ALANLARI.forEach((a) => { renk[a] = p[a]; });
+    hak.katman.style.opacity = oran.toFixed(3);
+    hak.gorunurluk();
+    dokulariGuncelle();
+    barZemini(oran); barYazisi(p);
+    gsap.ticker.remove(kokBekle); gsap.ticker.add(kokBekle);
+};
+export const hakRengi = (x) => {
+    sonX = x;
+    if (!hak) return;
+    const t = Math.max(0, Math.min(1, (x - HAK_BAS) / (HAK_SON - HAK_BAS)));
+    if (t === hak.t) return;
+    hak.t = t; hakUygula();
+};
+
 const sec = (p, alanlar) => Object.fromEntries(alanlar.map((a) => [a, p[a]]));
 
 // [data-renk] taşıyan bölümler sırayla bir önceki paletten kendi paletlerine geçer.
@@ -132,6 +179,16 @@ export function renkYolculugu() {
     document.body.prepend(kap);
     gorunurlukleriGuncelle();
     uygula();
+    const tel = telefon() && !hareketAzalt();
+    if (tel) {
+        serit = document.createElement('div');
+        serit.className = 'alt-serit';
+        serit.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(serit);
+        etiket = document.querySelector('.hak-etiket');
+        ust = document.querySelector('.ust');
+        barZemini(0); barYazisi(onceki);
+    }
 
     bolumler.slice(1).forEach((el) => {
         const hedef = PALET[el.dataset.renk];
@@ -140,6 +197,12 @@ export function renkYolculugu() {
         const ters = Math.abs(parlaklik(kaynak.zemin) - parlaklik(hedef.zemin)) > 0.4;
         const k = katman(hedef, '0');
         let sonOp = '';
+        if (tel && el.classList.contains('hak-renk')) {
+            const ara = Object.fromEntries(ZEMIN_ALANLARI.map((a) => [a, gsap.utils.interpolate(kaynak[a], hedef[a])]));
+            hak = { kaynak, hedef, katman: k, gorunurluk: gorunurlukleriGuncelle, ara, t: 0 };
+            onceki = hedef;
+            return;
+        }
 
         // Açıktan koyuya geçiş daha uzun bir aralığa yayılır: koyulaşma göze daha sert gelir.
         const koyulasma = parlaklik(hedef.zemin) < parlaklik(kaynak.zemin) - 0.4;
@@ -151,8 +214,10 @@ export function renkYolculugu() {
             onUpdate() {
                 const op = this.ratio.toFixed(3);
                 if (op !== sonOp) { k.style.opacity = op; sonOp = op; gorunurlukleriGuncelle(); }
+                if (hak?.t > 0) { hakUygula(); return; } // sarmalın rengi bunun üstündedir
                 sayfaRenkleri(this.ratio >= 0.5 ? hedef : kaynak);
                 dokulariGuncelle();
+                barZemini(this.ratio);
             },
             // scrub: 0.6 -> renk kaydırmayı yarım saniyelik bir gecikmeyle, pürüzsüzce izler
             // (telefonda dokunmatik kaydırmanın kesik kesik gelen adımları yumuşar)
@@ -164,7 +229,11 @@ export function renkYolculugu() {
             ...sec(hedef, YAZI_ALANLARI),
             ease: 'none',
             immediateRender: false,
-            onUpdate() { yaziRenkleri(this.progress() >= 0.5 ? hedef : kaynak); },
+            onUpdate() {
+                if (hak?.t > 0) { hakUygula(); return; }
+                const p = this.progress() >= 0.5 ? hedef : kaynak;
+                yaziRenkleri(p); barYazisi(p);
+            },
             // Yazı rengi, zemin ara tondayken döner (zemin de 0,6 sn gecikmeyle geldiği için aynı gecikme)
             scrollTrigger: ters
                 ? { trigger: el, start: koyulasma ? 'top 56%' : 'top 58%', end: koyulasma ? 'top 46%' : 'top 46%', scrub: 0.6 }
@@ -173,11 +242,18 @@ export function renkYolculugu() {
         onceki = hedef;
     });
     gorunurlukleriGuncelle(); // başlangıçta saydam katmanlar gizli
+    hakRengi(sonX); // sayfa aşağıda açıldıysa
 
     ScrollTrigger.refresh();
     return () => {
         tetikler.forEach((t) => { t.scrollTrigger?.kill(); t.kill(); });
         kap.remove();
+        gsap.ticker.remove(kokBekle); hak = null;
+        if (ust) {
+            ust.style.removeProperty('--zemin'); ust.style.removeProperty('--yazi'); ust.__son = {}; ust.removeAttribute('data-akan');
+            etiket?.style.removeProperty('--yazi'); if (etiket) etiket.__son = {};
+            serit.remove(); ust = null; serit = null; etiket = null;
+        }
         if (atm) atm.style.display = '';
     };
 }

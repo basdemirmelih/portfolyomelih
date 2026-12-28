@@ -1165,3 +1165,13 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
     html.durakli .askilar-sira > ul { touch-action: inherit; }
     .askilar-sira > ul { margin: 0; padding: 0 0 .5rem; overflow: visible; scroll-snap-type: none; touch-action: inherit; }
 }
+
+/* ---------- Telefon: barların rengi geçişle birlikte akar (renk.js) ---------- */
+.alt-serit { position: fixed; left: 0; right: 0; bottom: 0; height: 5px; z-index: 99; pointer-events: none; } /* Safari alt çubuğunun rengini buradan alır */
+@media (pointer: coarse) and (min-height: 541px) and (prefers-reduced-motion: no-preference) {
+    .ust { --cizgi: color-mix(in srgb, var(--yazi) 13%, transparent); }
+    .ust[data-akan] { transition: none; }
+    /* Her metnin altındaki gölge ve yazı, önünde durduğu halkanın rengindedir: görünürken renk değiştirmez */
+    .hak-perde, .hak-kunye { --zemin: #0F1012; --yazi: #ECEAE4; --soluk: #8F9095; color: var(--yazi); }
+    .hak-perde:first-of-type { --zemin: #C3C7CD; --yazi: #15161A; --soluk: #4B4F57; }
+}

@@ -3,6 +3,7 @@ import { hareketAzalt, kaydirici } from '../lib/anim';
 import { desifre } from '../lib/belir';
 import Gecit from './Gecit';
 import { duraklariKur } from './duraklar';
+import { hakRengi } from './renk';
 import { duraklaIlerler, durakKaresi, durakKonumu, durakMetni, telefon } from './tempo';
 
 const azaltildi = hareketAzalt();
@@ -81,6 +82,7 @@ const About = () => {
             if (Math.abs(x - Math.round(x)) < 0.004) x = Math.round(x); // piksel yuvarlaması durakta oynatmasın
             kare.current = durakli ? x : kareBul(p);
             arkayiBelirt(x);
+            hakRengi(telefon() ? x : 1.2 + (0.62 * (vh - r.top)) / (0.95 * vh)); // yan çevrilince film yok: bölüm ekrana girerken döner
             const yeni = durakli ? durakMetni(x) : durumBul(p);
             setDurum((d) => (d === yeni ? d : yeni));
         };
@@ -102,6 +104,7 @@ const About = () => {
             if (x === null) return;
             kare.current = Math.max(0, Math.min(5, x));
             arkayiBelirt(x);
+            hakRengi(x);
             kaydirici.kartlar?.(Math.max(0, Math.min(1, x - 5)));
             const yeni = durakMetni(x);
             setDurum((d) => (d === yeni ? d : yeni));
