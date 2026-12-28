@@ -1145,10 +1145,10 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
 
 /* ---------- Telefon: kart yolu (Calismalar.js, duraklar.js) ----------
    Çalışmalar ekrana yapışır: aşağı kaydırınca önce kartlar yana kayar, sonra sayfa iner. Bölüm, sarmalın arkasında
-   dört ekran önceden yapışır: aşağıdan yukarı fırlatılan parmağın ataleti bu yolda, görüntü dururken söner. */
+   altı ekran önceden (görünmeden) yapışır: aşağıdan yukarı fırlatılan parmağın ataleti bu yolda, görüntü dururken söner. */
 @media (pointer: coarse) and (min-height: 541px) and (prefers-reduced-motion: no-preference) {
     .calismalar {
-        --on: 400vh;
+        --on: 600vh; pointer-events: none;
         margin-top: calc(var(--on) * -1 - 100vh); /* Hakkımda'nın -100vh boşluğuyla birleşir */
         height: calc(var(--on) + 200vh); /* bir ekranı kartların yolu: görüntü dururken kartlar kayar */
     }
