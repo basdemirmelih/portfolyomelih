@@ -80,8 +80,8 @@ export function uygula() {
     dokulariGuncelle();
 }
 
-// Telefonda üst satır ve ekranın altındaki ince şerit renk geçişini kare kare izler; Safari kendi üst ve alt
-// çubuğunun rengini bu iki sabit öğeden alır. Değişken yalnızca bu öğelere yazılır, sayfa yeniden hesaplanmaz.
+// Telefonda üst satır renk geçişini kare kare izler. Safari kendi üst ve alt çubuğunun rengini ekran kenarındaki
+// sabit öğeden alır: üstte bu satırdan, altta hiçbir şey çizmeyen şeritten (v2.css: .alt-serit). Değişken yalnızca bu öğelere yazılır, sayfa yeniden hesaplanmaz.
 let ust = null; let serit = null; let etiket = null;
 const barZemini = (oran) => {
     if (!ust) return;

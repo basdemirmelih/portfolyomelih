@@ -264,14 +264,21 @@ export function duraklariKur(bolum, sahne, goster) {
     };
     // O yöndeki ilk durak (durağa oturmuşken bir sonraki, aradayken en yakın)
     const ilerisi = (s, yon) => { const k = durakta(s) ? Math.round(s) : s; return yon > 0 ? Math.floor(k) + 1 : Math.ceil(k) - 1; };
-    // Birinci başlığın üstünde görüntü sayfanın yerine bağlıdır: oraya atalet sönünce geçilir, yoksa ikisi çekişir
+    // Birinci başlığın üstünde görüntü sayfanın yerine bağlıdır, süren atalet ile betik orada çekişir. Atalet varken
+    // birinci başlıktan yukarı çıkılıyorsa sayfa, durağın yerinden tarayıcıya bırakılır. (Ataletin sönmesi beklenirse
+    // art arda kaydıran biri orada kilitli kalır: her itiş ataleti yeniler.)
     const erken = (s, yon) => {
         if (!ataletVar() || ilerisi(s, yon) >= 1) return false;
+        if (durakta(s) && s > 0.5) { yukariBirak(); return true; }
         sira = yon; clearTimeout(siraZaman); siraZaman = setTimeout(sirayiIsle, 60);
         return true;
     };
     // Son kartlardan aşağı: sayfa durağın yerine alınır, süren hareket oradan devam eder
     const asagiBirak = () => { tutBirak(); goster(null); ote(yeri(SON) + 1); };
+    const yukariBirak = () => {
+        sira = 0; yigin = 0; clearTimeout(siraZaman);
+        tutBirak(); sonTut = null; onceki = 1; goster(null); ote(yeri(1));
+    };
     // Hareket sürerken ya da durağa yeni varılmışken gidilen yön (yoksa 0)
     const yolYonu = () => (hedef !== null ? Math.sign(hedef - x) || varisYonu : performance.now() - varis < DURMA ? varisYonu : 0);
 
@@ -449,6 +456,10 @@ export function duraklariKur(bolum, sahne, goster) {
                 return;
             } else if (sonTut && !kaydirici.programli && performance.now() - sonTut.an < 1500 && ham !== sonTut.s && ham < SON) {
                 tutKur(sonTut.s);
+                return;
+            } else if (!basilan && !kaydirici.programli && onceki !== null && onceki < 1 && ham >= 1 && ham < SON && ataletVar()) {
+                // Ataletle yukarıdan birinci başlığa girildi: burada durulur, sonraki itişler duraktan durağa gider
+                onceki = 1; tutKur(1); sinifla(1); ataletKur(1, true);
                 return;
             }
         }

@@ -1167,7 +1167,12 @@ main > section.hakkimda { z-index: 3; } /* bıçaklar iki komşu bölümün de �
 }
 
 /* ---------- Telefon: barların rengi geçişle birlikte akar (renk.js) ---------- */
-.alt-serit { position: fixed; left: 0; right: 0; bottom: 0; height: 5px; z-index: 99; pointer-events: none; } /* Safari alt çubuğunun rengini buradan alır */
+/* Safari alt çubuğunun rengini buradan alır. Rengi vardır ama ekrana çizilmez (içerik kutusu boş). Ekran boyundaki sabit
+   katmanların rengini Safari bir kez okuyup yenilemez; küçük şeridinkini izler. Kenardan ~8px içeriye baktığı için 24px. */
+.alt-serit {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 99; pointer-events: none;
+    box-sizing: content-box; height: 0; padding-top: 24px; background-clip: content-box;
+}
 @media (pointer: coarse) and (min-height: 541px) and (prefers-reduced-motion: no-preference) {
     .ust { --cizgi: color-mix(in srgb, var(--yazi) 13%, transparent); }
     .ust[data-akan] { transition: none; }
