@@ -52,4 +52,6 @@ export const durakMetni = (x) => SINIR.find(([s]) => x < s)[1];
 
 // Bir kaydırma = bir durak: telefonda parmak, bilgisayarda tekerlek, dokunmatik yüzey ve klavye (duraklar.js)
 export const fareVar = () => window.matchMedia('(pointer: fine)').matches;
-export const duraklaIlerler = () => fareVar() || window.matchMedia('(pointer: coarse) and (min-height: 541px)').matches;
+// Telefonda Çalışmalar ekrana yapışır ve aşağı kaydırma önce kartları yana kaydırır (aynı koşul v2.css'te)
+export const telefon = () => window.matchMedia('(pointer: coarse) and (min-height: 541px)').matches;
+export const duraklaIlerler = () => fareVar() || telefon();

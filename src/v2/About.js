@@ -3,7 +3,7 @@ import { hareketAzalt } from '../lib/anim';
 import { desifre } from '../lib/belir';
 import Gecit from './Gecit';
 import { duraklariKur } from './duraklar';
-import { duraklaIlerler, durakKaresi, durakKonumu, durakMetni } from './tempo';
+import { duraklaIlerler, durakKaresi, durakKonumu, durakMetni, telefon } from './tempo';
 
 const azaltildi = hareketAzalt();
 
@@ -47,6 +47,17 @@ const durumBul = (p) => SINIR.find(([x]) => p < x)[1];
 const durakli = !azaltildi && duraklaIlerler();
 const kareSec = durakli ? durakKaresi : (f) => f;
 
+// Telefonda Çalışmalar sarmalın arkasında hazır bekler: kısa bilgiler okunurken görünmez, onlar gidince belirir
+let calismalar = null; let sonBelirme = '';
+const arkayiBelirt = (x) => {
+    if (!telefon()) return;
+    calismalar = calismalar?.isConnected ? calismalar : document.querySelector('.cal-sahne');
+    const t = Math.max(0, Math.min(1, (x - 4.42) / 0.42));
+    const op = (t * t * (3 - 2 * t)).toFixed(3);
+    if (op === sonBelirme || !calismalar) return;
+    sonBelirme = op; calismalar.style.setProperty('--belirme', op);
+};
+
 const sinif = (i, durum) => (i === durum ? 'perde--aktif' : i < durum ? 'perde--gecti' : '');
 
 // Hakkımda: iç içe üç halka bıçak; açık gri, koyu gri, siyah. Her halkanın önünde hikâyenin bir parçası okunur; kaydırdıkça
@@ -69,6 +80,7 @@ const About = () => {
             let x = durakKonumu(p * EKRAN);
             if (Math.abs(x - Math.round(x)) < 0.004) x = Math.round(x); // piksel yuvarlaması durakta oynatmasın
             kare.current = durakli ? x : kareBul(p);
+            arkayiBelirt(x);
             const yeni = durakli ? durakMetni(x) : durumBul(p);
             setDurum((d) => (d === yeni ? d : yeni));
         };
@@ -89,6 +101,7 @@ const About = () => {
             suruluyor.current = x !== null;
             if (x === null) return;
             kare.current = Math.max(0, Math.min(5, x));
+            arkayiBelirt(x);
             const yeni = durakMetni(x);
             setDurum((d) => (d === yeni ? d : yeni));
         });

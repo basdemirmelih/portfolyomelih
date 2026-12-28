@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ScrollTrigger, gsap, hareketAzalt, kaydirici } from '../lib/anim';
 import { useBelir } from '../lib/belir';
 import Izgara from './Izgara';
+import { telefon } from './tempo';
 
 // İlk üçü çalışma (açık renkli geçiş kartı), son üçü başarı (koyu kart).
 // Arka yüz kartın boyuna göre yazıldı: kısa bir cümle, en fazla üç etiket, bir bağlantı.
@@ -176,6 +177,76 @@ const Calismalar = () => {
         };
     }, [azalt]);
 
+    // Telefonda altı kart tek sırada durur. Bölüm ekrana yapışıktır: aşağı kaydırdıkça sıra yana kayar, son karttan
+    // sonra sayfa devam eder. Yana kaydırmak da aynı yolu yürütür (v2.css: "Telefon: kart yolu").
+    useEffect(() => {
+        if (azalt || !telefon()) return undefined;
+        const hedef = kok.current.querySelector('.cal-hedef');
+        const serit = kok.current.querySelector('.askilar');
+        let yol = 0; let son = -1;
+        const kaydir = () => {
+            const p = telefon() ? Math.max(0, Math.min(yol, -hedef.getBoundingClientRect().top)) : 0;
+            if (p === son) return;
+            son = p; serit.style.transform = p ? `translate3d(${-p}px, 0, 0)` : '';
+        };
+        const olc = () => { yol = Math.max(0, serit.offsetWidth + 2 * serit.offsetLeft - serit.parentElement.clientWidth); kaydir(); };
+
+        let d = null; let raf = 0;
+        const git = (y) => { // yalnızca kartların yolu içinde
+            const bas = hedef.getBoundingClientRect().top + window.scrollY;
+            window.scrollTo({ top: Math.max(bas, Math.min(bas + yol, y)), behavior: 'instant' });
+        };
+        const dur = () => { cancelAnimationFrame(raf); raf = 0; };
+        const basla = (e) => {
+            const p = e.touches[0];
+            d = e.touches.length > 1 || !telefon() ? null : { x: p.clientX, y: p.clientY, bas: window.scrollY, yatay: null, iz: [] };
+        };
+        const oynat = (e) => {
+            if (!d) return;
+            const p = e.touches[0]; const dx = p.clientX - d.x; const dy = p.clientY - d.y;
+            if (d.yatay === null) {
+                if (Math.max(Math.abs(dx), Math.abs(dy)) <= 5) return;
+                d.yatay = Math.abs(dx) > Math.abs(dy);
+                d.x = p.clientX; d.bas = window.scrollY;
+            }
+            if (!d.yatay) { d = null; return; }
+            d.iz.push([e.timeStamp, p.clientX]);
+            while (d.iz.length > 2 && e.timeStamp - d.iz[0][0] > 90) d.iz.shift();
+            git(d.bas - (p.clientX - d.x));
+        };
+        const birak = (e) => {
+            const b = d; d = null;
+            if (!b?.yatay || b.iz.length < 2) return;
+            const [ta, xa] = b.iz[0]; const [tb, xb] = b.iz[b.iz.length - 1];
+            let hiz = e.timeStamp - tb > 80 || tb === ta ? 0 : Math.max(-3, Math.min(3, (xa - xb) / (tb - ta)));
+            let y = window.scrollY; let once = performance.now();
+            const adim = (t) => {
+                const dt = Math.max(1, Math.min(50, t - once)); once = t;
+                hiz *= Math.exp(-dt / 325); y += hiz * dt; git(y);
+                raf = Math.abs(hiz) > 0.02 ? requestAnimationFrame(adim) : 0;
+            };
+            if (Math.abs(hiz) > 0.05) raf = requestAnimationFrame(adim);
+        };
+        const ro = new ResizeObserver(olc);
+        ro.observe(serit); ro.observe(serit.parentElement);
+        olc();
+        window.addEventListener('scroll', kaydir, { passive: true });
+        window.addEventListener('touchstart', dur, { passive: true });
+        serit.addEventListener('touchstart', basla, { passive: true });
+        serit.addEventListener('touchmove', oynat, { passive: true });
+        serit.addEventListener('touchend', birak, { passive: true });
+        serit.addEventListener('touchcancel', birak, { passive: true });
+        return () => {
+            dur(); ro.disconnect(); serit.style.transform = '';
+            window.removeEventListener('scroll', kaydir);
+            window.removeEventListener('touchstart', dur);
+            serit.removeEventListener('touchstart', basla);
+            serit.removeEventListener('touchmove', oynat);
+            serit.removeEventListener('touchend', birak);
+            serit.removeEventListener('touchcancel', birak);
+        };
+    }, [azalt]);
+
     const ayarla = (i, deger) => setCevrik((c) => (c[i] === deger ? c : c.map((v, j) => (j === i ? deger : v))));
 
     // Her kart yalnızca kendi imleç olaylarını dinler (tüm kartları her harekette ölçmek gerekmez).
@@ -239,20 +310,23 @@ const Calismalar = () => {
     );
 
     return (
-        <section className="calismalar" id="calismalar" ref={kok} data-renk="gece" aria-labelledby="calismalar-baslik">
-            <Izgara />
-            <div className="calismalar-ust">
-                <h2 id="calismalar-baslik" className="genis-baslik" data-belir>
-                    <span className="baslik-satir"><span>Çalışmalar</span></span>
-                    <span className="baslik-satir genis-baslik-ince"><span>ve başarılar</span></span>
-                </h2>
-                <p className="calismalar-giris belir" data-belir>
-                    Staj, laboratuvar ve yarışmalardan kanıtlar. Ayrıntısını görmek için bir kartın üzerine gelin ya da dokunun.
-                </p>
-            </div>
-            <div className="askilar">
-                {sira(0, 3)}
-                {sira(3, 6)}
+        <section className="calismalar" ref={kok} data-renk="gece" aria-labelledby="calismalar-baslik">
+            <div className="cal-hedef" id="calismalar" />
+            <div className="cal-sahne">
+                <Izgara />
+                <div className="calismalar-ust">
+                    <h2 id="calismalar-baslik" className="genis-baslik" data-belir>
+                        <span className="baslik-satir"><span>Çalışmalar</span></span>
+                        <span className="baslik-satir genis-baslik-ince"><span>ve başarılar</span></span>
+                    </h2>
+                    <p className="calismalar-giris belir" data-belir>
+                        Staj, laboratuvar ve yarışmalardan kanıtlar. Ayrıntısını görmek için bir kartın üzerine gelin ya da dokunun.
+                    </p>
+                </div>
+                <div className="askilar">
+                    {sira(0, 3)}
+                    {sira(3, 6)}
+                </div>
             </div>
         </section>
     );
