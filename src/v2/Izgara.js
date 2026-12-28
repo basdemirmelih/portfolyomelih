@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { hareketAzalt, ScrollTrigger } from '../lib/anim';
+import { hareketAzalt, kaydirici, ScrollTrigger } from '../lib/anim';
 
 // Mees Verberne tarzı mozaik zemin: bölüm boşluksuz karelere bölünür, her kare kendi rastgele
 // evresiyle sürekli soluyup parlar (sinüs). Katman çok düşük opaklıkta ve "difference" karışımıyla
@@ -71,6 +71,7 @@ const Izgara = () => {
         let raf = 0; let son = 0; const bas = performance.now();
         const dongu = (simdi) => {
             raf = requestAnimationFrame(dongu);
+            if (dar && kaydirici.suruluyor) return; // telefonda duraktan durağa giderken ekran kartı harekete kalsın
             const kayiyor = simdi - sonKaydirma < 140;
             if (simdi - son < (kayiyor ? kaydirmaAraligi : aralik)) return;
             son = simdi;

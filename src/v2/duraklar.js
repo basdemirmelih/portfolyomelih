@@ -10,7 +10,7 @@ import { durakKonumu, fareVar, sahneKonumu } from './tempo';
 // - Parmak sayfayı bire bir çeker; bırakınca hareket parmağın hızıyla sürer.
 // - Bir dokunuşun sahibi parmak değdiği anda bellidir ve değişmez: duraklarda (html.durakli) burası, dışında tarayıcı.
 // Sarmal konumunu buradan ondalıklı alır: Safari kaydırmayı tam piksele yuvarlar. Başlıklar arasında (1-4) sahne ekrana
-// yapışık olduğu için sayfa hiç kaydırılmaz, konumu bir kez hedef durağa alınır. Telefonda Çalışmalar da yapışıktır (1-5).
+// yapışık olduğu için sayfa hiç kaydırılmaz, konumu bir kez hedef durağa alınır. Telefonda Çalışmalar da yapışıktır (1-6).
 // - iPhone'da parmağın ataleti betikle durdurulamaz: durdurmaya çalışınca sayfa titrer. Bu yüzden telefonda onunla
 //   çekişilmez. Görüntü durakta tutulur (tutulan), atalet arkada, yapışık alanda görünmeden söner; sonra sayfanın yeri
 //   durağa eşitlenir. Yapışık alanda görüntü sayfanın yerine değil yalnızca x'e bağlı olduğundan bu fark edilmez.
@@ -22,12 +22,12 @@ const OTURMA = 12; // son yaklaşma: hız, kalan yolun bu katını aşmaz (sert 
 const EN_COK_SIRA = 3;
 const DURMA = 240; // ms; sırada kaydırma varken bir durakta kalınan süre
 const DURMA_KISA = 130; // birden çok kaydırma sıradayken
-// -5: ad, -4..-1: Yetenekler'in dört alanı, 0: araç duvarı, 1-3: başlıklar, 4: kısa bilgiler, 5: Çalışmalar
+// -5: ad, -4..-1: Yetenekler'in dört alanı, 0: araç duvarı, 1-3: başlıklar, 4: kısa bilgiler, 5: Çalışmalar,
+// 6: Çalışmalar'ın son kartları (yalnızca telefonda; 5-6 arasında kartlar yana kayar)
 const ILK = -5;
-const SON = 5;
 const SESSIZ = 160; // ms; bu kadar süre kaydırma olayı gelmezse atalet bitmiştir
 // Parmağın bir ekran boyu kaç durak eder. Uçlarda sayfa da kaydığı için parmakla aynı hızda gider.
-const kazanc = (x) => (x < 1 ? 1 : x > 4 ? 0.83 : 1.35);
+const kazanc = (x) => (x < 1 ? 1 : x > 5 ? 2 : x > 4 ? 0.83 : 1.35);
 
 const sikistir = (v, a, b) => Math.max(a, Math.min(b, v));
 const durakta = (x) => Math.abs(x - Math.round(x)) < 0.02;
@@ -36,6 +36,7 @@ const durakta = (x) => Math.abs(x - Math.round(x)) < 0.02;
 export function duraklariKur(bolum, sahne, goster) {
     const kok = document.documentElement;
     const fare = fareVar();
+    const SON = fare ? 5 : 6;
     const kisa = window.matchMedia('(max-height: 540px)'); // basık pencerede ve yatay telefonda sarmal yok, düz sayfa (v2.css)
     const piksel = window.devicePixelRatio || 1;
     const yapisik = fare ? 4 : SON; // 1 ile burası arasında sayfanın yeri görüntüyü değiştirmez
@@ -68,7 +69,12 @@ export function duraklariKur(bolum, sahne, goster) {
     let tutulan = null; let tutZaman = 0; // telefonda atalet sönerken görüntünün tutulduğu durak
     const yer = () => tutulan ?? konumu(window.scrollY);
     // Çalışmalar sarmalın arkasında beklerken kartlarına dokunulmaz
-    const kartlar = (acik) => kok.classList.toggle('kartlar-acik', acik);
+    const kartKutusu = document.querySelector('.cal-sahne');
+    const kartlar = (s) => {
+        kartKutusu?.classList.toggle('cal-sahne--acik', s > 4.98);
+        // Son durakta aşağı kaydırma tarayıcınındır (v2.css: pan-y), yukarısı buranın
+        kok.classList.toggle('son-durak', !fare && s > SON - 0.02);
+    };
 
     // Yetenekler'de şekil ve yazı, hareketin başında gidilen alana döner (-1: ad, null: hareket bitti)
     let sonAlan = null;
@@ -96,7 +102,7 @@ export function duraklariKur(bolum, sahne, goster) {
         } else kaydir(yeri(x));
     };
     const dur = () => {
-        cancelAnimationFrame(raf); raf = 0; hedef = null; cek = null; v = 0; sonY = null;
+        cancelAnimationFrame(raf); raf = 0; hedef = null; cek = null; v = 0; sonY = null; kaydirici.suruluyor = false;
         goster(null); alanaDon(null);
     };
     let sonTut = null; // az önce bırakılan durak: cihaz bir an donduysa atalet aslında sürüyor olabilir
@@ -108,7 +114,7 @@ export function duraklariKur(bolum, sahne, goster) {
         goster(null); onceki = s; sonTut = { s, an: performance.now() };
     };
     const tutKur = (s) => {
-        tutulan = s; goster(s); kartlar(s === SON);
+        tutulan = s; goster(s); kartlar(s);
         clearTimeout(tutZaman); tutZaman = setTimeout(tutBitir, SESSIZ);
     };
     const hiziSec = () => {
@@ -136,7 +142,7 @@ export function duraklariKur(bolum, sahne, goster) {
                 varisYonu = Math.sign(kalan) || varisYonu;
                 if (tut) tut.y = yeri(x);
                 const s = x; dur();
-                if (!fare && s >= 1) tutKur(s); else kartlar(s === SON);
+                if (!fare && s >= 1) tutKur(s); else kartlar(s);
                 sirayiIsle(); return;
             }
             x += adim;
@@ -151,7 +157,7 @@ export function duraklariKur(bolum, sahne, goster) {
         if (lenis?.isScrolling === 'smooth') lenis.scrollTo(window.scrollY, { immediate: true, force: true });
         cancelAnimationFrame(serbest); serbest = 0;
         x = yer(); t0 = performance.now() - 16;
-        tutBirak(); kartlar(false);
+        tutBirak(); kaydirici.suruluyor = true;
         raf = requestAnimationFrame(kare);
     };
     const gidilsin = (h) => { hedef = sikistir(h, ILK, SON); varis = -1; alanaDon(hedef); baslat(); };
@@ -181,8 +187,7 @@ export function duraklariKur(bolum, sahne, goster) {
 
     // ---------- Parmak ----------
     let basilan = null; // { px, py, dis, yatay, gec }
-    let serbest = 0; // son duraktan aşağı bırakılan parmağın ataleti (rAF)
-    let kaydirma = null; // son duraktan aşağısı: { y0, s0, iz }
+    let serbest = 0; // sıradaki kaydırma son durağın ötesine geçince sayfanın akışı (rAF)
     const menuAcik = () => !!document.querySelector('header [aria-expanded="true"]');
     const izle = (iz, e, y) => { iz.push([e.timeStamp, y]); while (iz.length > 2 && e.timeStamp - iz[0][0] > 90) iz.shift(); };
     const izHizi = (iz, e) => { // px/ms, aşağı artı
@@ -196,7 +201,7 @@ export function duraklariKur(bolum, sahne, goster) {
         if (tutulan !== null) window.scrollTo({ top: yeri(tutulan), behavior: 'instant' }); // değen parmak ataleti durdurdu
         if (basilan || e.touches.length > 1 || kisa.matches || kaydirici.programli || menuAcik()) {
             if (cek) { const h = Math.round(cek.hx); cek = null; gidilsin(h); }
-            basilan = null; kaydirma = null; return;
+            basilan = null; return;
         }
         const p = e.touches[0];
         basilan = {
@@ -206,72 +211,66 @@ export function duraklariKur(bolum, sahne, goster) {
         };
         if (basilan.dis && hedef !== null) { sira = 0; dur(); } // tarayıcı sürecek
     };
-    const cekmeyeBasla = (y, x0, alt, ust) => {
+    const cekmeyeBasla = (y, x0, alt, ust, k) => { // k: parmağın bir ekran boyu kaç durak eder
         sira = 0; yigin = 0; clearTimeout(siraZaman);
-        cek = { y0: y, x0, alt: Math.max(ILK, alt), ust: Math.min(SON, ust), hx: x0, uc: 0, iz: [] };
+        cek = { y0: y, x0, alt: Math.max(ILK, alt), ust: Math.min(SON, ust), hx: x0, uc: 0, iz: [], k };
         hedef = null; v = 0;
         baslat();
     };
     const oynat = (e) => {
         if (!basilan || basilan.dis) return;
-        const p = e.touches[0]; const y = p.clientY;
-        if (!cek && !kaydirma) {
+        const p = e.touches[0]; const y = basilan.yan ? p.clientX : p.clientY;
+        if (!cek) {
             const dy = basilan.py - y;
-            // Kart sırasında yana kaydırma kartlarındır (Calismalar.js)
-            if (basilan.yatay && Math.abs(p.clientX - basilan.px) > Math.max(5, Math.abs(dy))) { basilan.dis = true; return; }
+            // Son kartlardan aşağısı: sayfayı tarayıcı kaydırır, betik karışmaz
+            if (dy > 0 && dy >= Math.abs(p.clientX - basilan.px) && hedef === null && yer() >= SON - 0.02) {
+                if (tutulan !== null) { tutBirak(); goster(null); }
+                sira = 0; yigin = 0; clearTimeout(siraZaman);
+                basilan.dis = true; return;
+            }
             if (e.cancelable) e.preventDefault();
+            // Kartlar yana da çekilebilir: aynı 5-6 yolu, parmakla bire bir
+            if (basilan.yatay && Math.abs(p.clientX - basilan.px) > Math.max(5, Math.abs(dy))) {
+                const s = hedef !== null ? x : yer();
+                if (s < 5 || !kaydirici.kartYolu) return;
+                basilan.yan = true;
+                cekmeyeBasla(p.clientX, s, 5, 6, boy / kaydirici.kartYolu);
+                return;
+            }
             if (Math.abs(dy) < 5) return;
             const yon = Math.sign(dy); const yol = yolYonu();
-            const sonda = yon > 0 && (hedef === null ? yer() >= SON - 0.02 : x > SON);
-            if (yol && yon === yol && !sonda) { basilan.gec = Math.abs(dy) > 12 ? yon : 0; return; } // bırakınca sıraya girer (birak)
+            if (yol && yon === yol) { basilan.gec = Math.abs(dy) > 12 ? yon : 0; return; } // bırakınca sıraya girer (birak)
             basilan.gec = 0;
             const s = hedef !== null ? x : yer();
             if (yon < 0 && s <= ILK + 0.02) { basilan.py = y; return; }
-            if (sonda && hedef !== null) dur(); // aşağıdan gelirken geri dönüldü
-            if (sonda) {
-                if (tutulan !== null) { tutBirak(); goster(null); }
-                if (!e.cancelable) { basilan.dis = true; return; } // tarayıcı bu dokunuşu çoktan sürüyor
-                kaydirma = { y0: y, s0: window.scrollY, iz: [] };
-            }
-            else if (durakta(s)) cekmeyeBasla(y, s, Math.round(s) - 1, Math.round(s) + 1);
-            else cekmeyeBasla(y, s, Math.floor(s), Math.ceil(s));
+            const k = kazanc(s + yon * 0.03);
+            if (durakta(s)) cekmeyeBasla(y, s, Math.round(s) - 1, Math.round(s) + 1, k);
+            else cekmeyeBasla(y, s, Math.floor(s), Math.ceil(s), k);
         }
         if (e.cancelable) e.preventDefault();
-        if (kaydirma) { // sayfa parmağı bire bir izler, bırakınca kayarak durur
-            izle(kaydirma.iz, e, y);
-            const yeni = kaydirma.s0 + kaydirma.y0 - y; const son = yeri(SON);
-            window.scrollTo({ top: Math.max(son, yeni), behavior: 'instant' });
-            if (yeni >= son) return;
-            // Parmak yukarı döndü ve sayfa son durağa geri geldi: aynı hareket önceki durağa sürer
-            const { iz } = kaydirma; kaydirma = null;
-            cekmeyeBasla(y - (son - yeni), SON, SON - 1, SON); cek.iz = iz;
-        }
         izle(cek.iz, e, y);
         const cekilen = (cek.y0 - y) / boy;
         if (Math.abs(cekilen) > Math.abs(cek.uc)) cek.uc = cekilen;
-        cek.hx = sikistir(cek.x0 + cekilen * kazanc(cek.x0 + Math.sign(cekilen) * 0.01), cek.alt, cek.ust);
+        cek.hx = sikistir(cek.x0 + cekilen * (basilan.yan ? cek.k : kazanc(cek.x0 + Math.sign(cekilen) * 0.03)), cek.alt, cek.ust);
         alanaDon(Math.abs(cekilen) < 0.03 ? cek.x0 : cekilen > 0 ? cek.ust : cek.alt);
     };
     const kay = (hiz) => { // hiz: px/ms; tarayıcının kendi yavaşlamasına yakın, en çok bir ekran gider: kartlar atlanmaz
         let h = sikistir(hiz, 0, (boy * 0.9) / 500); let y = window.scrollY; let once = performance.now();
-        // Kartların başından fırlatılan sayfa son kartta durur: önce kartlar, sonraki kaydırmada sayfa
-        const son = yeri(SON) + kaydirici.kartYolu; const sinir = kaydirici.kartYolu && y < son ? son : Infinity;
         const adim = (t) => {
             if (Math.abs(window.scrollY - y) > 40) { serbest = 0; return; } // sayfayı başka bir şey kaydırdı
             const dt = sikistir(t - once, 1, 50); once = t;
-            h *= Math.exp(-dt / 500); y = Math.min(sinir, y + h * dt);
+            h *= Math.exp(-dt / 500); y += h * dt;
             window.scrollTo({ top: y, behavior: 'instant' });
-            serbest = h > 0.015 && y < sinir && !kaydirici.programli ? requestAnimationFrame(adim) : 0;
+            serbest = h > 0.015 && !kaydirici.programli ? requestAnimationFrame(adim) : 0;
         };
         if (h > 0.05) serbest = requestAnimationFrame(adim);
     };
     const birak = (e) => {
         if (e.touches.length) return;
-        const b = basilan; const c = cek; const k = kaydirma;
-        basilan = null; cek = null; kaydirma = null;
+        const b = basilan; const c = cek;
+        basilan = null; cek = null;
         if (!b) { otur(); return; }
         const iptal = e.type === 'touchcancel';
-        if (k) { if (!iptal && k.iz.length) kay(izHizi(k.iz, e)); sinifla(yer()); return; }
         if (c) {
             const hiz = iptal || !c.iz.length ? 0 : izHizi(c.iz, e);
             const cekilen = iptal || !c.iz.length ? 0 : (c.y0 - c.iz[c.iz.length - 1][1]) / boy;
@@ -280,7 +279,7 @@ export function duraklariKur(bolum, sahne, goster) {
             const vazgecti = durakta(c.x0) && Math.abs(c.uc) > 0.04 && Math.sign(c.uc) !== yon && cekilen * Math.sign(c.uc) > -0.04;
             const h = !yon || vazgecti ? Math.round(vazgecti ? c.x0 : c.hx) : sikistir(yon > 0 ? Math.floor(c.hx + 0.02) + 1 : Math.ceil(c.hx - 0.02) - 1, c.alt, c.ust);
             const sinir = Math.min(EN_HIZLI, Math.max(0.3, Math.abs(h - x) * OTURMA));
-            v = sikistir(((hiz * 1000) / boy) * kazanc(x), -sinir, sinir);
+            v = sikistir(((hiz * 1000) / boy) * (b.yan ? c.k : kazanc(x)), -sinir, sinir);
             gidilsin(h);
             return;
         }
@@ -290,6 +289,7 @@ export function duraklariKur(bolum, sahne, goster) {
     };
 
     // ---------- Tarayıcının kendi kaydırması (son duraktan aşağısı, menü, ekran okuyucu) ----------
+    let asagida = false; // sayfa son durağın altındaydı
     let onceki = null; let disHiz = 0; let disAn = 0; let bekle = 0;
     // Duraklarda tarayıcının kaydırması kapalıdır (v2.css) ve parmak dinlenir. Dışında touchmove hiç dinlenmez:
     // dinlenseydi tarayıcı her parmak hareketinde bu betiği bekler, sayfa takılırdı.
@@ -317,6 +317,7 @@ export function duraklariKur(bolum, sahne, goster) {
         }
         if (!fare && !kisa.matches) {
             const ham = konumu(window.scrollY);
+            if (ham > SON) asagida = true; else if (kaydirici.programli) asagida = false;
             if (tutulan !== null) {
                 if (!kaydirici.programli && !(tutulan === SON && ham > SON + 0.01)) {
                     clearTimeout(tutZaman); tutZaman = setTimeout(tutBitir, SESSIZ);
@@ -325,8 +326,8 @@ export function duraklariKur(bolum, sahne, goster) {
                     return;
                 }
                 tutBirak(); goster(null);
-            } else if (onceki !== null && onceki > SON && ham < SON && !kaydirici.programli) { // aşağıdan geliniyor
-                onceki = SON; tutKur(SON); sinifla(SON);
+            } else if (asagida && ham <= SON) { // aşağıdan geliniyor (son durağa tam denk gelse de)
+                asagida = false; onceki = SON; tutKur(SON); sinifla(SON);
                 return;
             } else if (sonTut && !kaydirici.programli && performance.now() - sonTut.an < 1500 && ham !== sonTut.s && ham < SON) {
                 tutKur(sonTut.s);
@@ -334,7 +335,7 @@ export function duraklariKur(bolum, sahne, goster) {
             }
         }
         const s = yer(); const o = onceki; onceki = s;
-        kartlar(s > SON - 0.02);
+        kartlar(s);
         const an = performance.now();
         disHiz = o === null ? 0 : ((s - o) * 1000) / sikistir(an - disAn, 8, 200); disAn = an;
         sinifla(s);
@@ -426,7 +427,7 @@ export function duraklariKur(bolum, sahne, goster) {
     }
     return () => {
         dur(); cancelAnimationFrame(serbest); clearTimeout(bekle); clearTimeout(siraZaman); ro.disconnect();
-        tutBirak(); kok.classList.remove('durakli', 'kartlar-acik');
+        tutBirak(); kartKutusu?.classList.remove('cal-sahne--acik'); kok.classList.remove('durakli', 'son-durak');
         window.removeEventListener('resize', yenile);
         window.removeEventListener('scroll', kaydi);
         window.removeEventListener('touchstart', basla);

@@ -177,86 +177,33 @@ const Calismalar = () => {
         };
     }, [azalt]);
 
-    // Telefonda bölüm ekrana yapışıktır: aşağı kaydırdıkça iki sıra birlikte yana kayar, son kartlardan sonra sayfa
-    // devam eder. Yana kaydırmak da aynı yolu yürütür (v2.css: "Telefon: kart yolu"). İki sıra ekrana sığmıyorsa
-    // içerik kayarken taşan kadar yukarı çıkar, alttaki kartlar da tam görünür.
+    // Telefonda bölüm ekrana yapışıktır: aşağı kaydırınca iki sıra birlikte yana kayar, sonraki kaydırmada sayfa iner.
+    // Kartların yerini kaydırma olayları değil, durak sistemi verir (duraklar.js, 5-6 arası): Safari kaydırmayı tam
+    // piksele yuvarlar ve geç bildirir, kartlar ona bağlanınca takılıyordu. İki sıra ekrana sığmıyorsa içerik kayarken
+    // taşan kadar yukarı çıkar, alttaki kartlar da tam görünür.
     useEffect(() => {
         if (azalt || !telefon()) return undefined;
-        const hedef = kok.current.querySelector('.cal-hedef');
         const serit = kok.current.querySelector('.askilar');
         const icerik = serit.parentElement; const sahne = icerik.parentElement;
-        let yan = 0; let tasma = 0; let yol = 0; let son = -1; // yan: kartların kaydığı, yol: bunun için kaydırılan
-        const kaydir = () => {
-            const p = telefon() ? Math.max(0, Math.min(yol, -hedef.getBoundingClientRect().top)) : 0;
-            if (p === son) return;
-            son = p;
-            const t = yol ? p / yol : 0;
-            serit.style.transform = t ? `translate3d(${-yan * t}px, 0, 0)` : '';
-            icerik.style.transform = t ? `translate3d(0, ${-tasma * t}px, 0)` : '';
+        let tasma = 0; let oran = 0;
+        const yaz = () => {
+            const t = telefon() ? oran : 0;
+            serit.style.transform = t ? `translate3d(${(-kaydirici.kartYolu * t).toFixed(2)}px, 0, 0)` : '';
+            icerik.style.transform = t ? `translate3d(0, ${(-tasma * t).toFixed(2)}px, 0)` : '';
         };
         const olc = () => {
             const dolgu = parseFloat(getComputedStyle(sahne).paddingBottom) || 0;
-            yan = Math.max(0, serit.offsetWidth - icerik.clientWidth);
+            kaydirici.kartYolu = Math.max(0, serit.offsetWidth - icerik.clientWidth);
             tasma = Math.max(0, icerik.offsetTop + icerik.offsetHeight + dolgu - sahne.clientHeight);
-            yol = Math.round(Math.max(yan, tasma) * 1.5);
-            kaydirici.kartYolu = yol;
-            kok.current.style.setProperty('--kart-yolu', `${yol}px`);
-            son = -1; kaydir();
+            yaz();
         };
-
-        let d = null; let raf = 0;
-        const git = (y) => { // yalnızca kartların yolu içinde
-            const bas = hedef.getBoundingClientRect().top + window.scrollY;
-            window.scrollTo({ top: Math.max(bas, Math.min(bas + yol, y)), behavior: 'instant' });
-        };
-        const dur = () => { cancelAnimationFrame(raf); raf = 0; };
-        const basla = (e) => {
-            const p = e.touches[0];
-            d = e.touches.length > 1 || !telefon() ? null : { x: p.clientX, y: p.clientY, bas: window.scrollY, yatay: null, iz: [] };
-        };
-        const oynat = (e) => {
-            if (!d) return;
-            const p = e.touches[0]; const dx = p.clientX - d.x; const dy = p.clientY - d.y;
-            if (d.yatay === null) {
-                if (Math.max(Math.abs(dx), Math.abs(dy)) <= 5) return;
-                d.yatay = Math.abs(dx) > Math.abs(dy);
-                d.x = p.clientX; d.bas = window.scrollY;
-            }
-            if (!d.yatay) { d = null; return; }
-            d.iz.push([e.timeStamp, p.clientX]);
-            while (d.iz.length > 2 && e.timeStamp - d.iz[0][0] > 90) d.iz.shift();
-            if (yan) git(d.bas - (p.clientX - d.x) * (yol / yan));
-        };
-        const birak = (e) => {
-            const b = d; d = null;
-            if (!b?.yatay || !yan || b.iz.length < 2) return;
-            const [ta, xa] = b.iz[0]; const [tb, xb] = b.iz[b.iz.length - 1];
-            let hiz = e.timeStamp - tb > 80 || tb === ta ? 0 : Math.max(-3, Math.min(3, (xa - xb) / (tb - ta))) * (yol / yan);
-            let y = window.scrollY; let once = performance.now();
-            const adim = (t) => {
-                const dt = Math.max(1, Math.min(50, t - once)); once = t;
-                hiz *= Math.exp(-dt / 325); y += hiz * dt; git(y);
-                raf = Math.abs(hiz) > 0.02 ? requestAnimationFrame(adim) : 0;
-            };
-            if (Math.abs(hiz) > 0.05) raf = requestAnimationFrame(adim);
-        };
+        kaydirici.kartlar = (t) => { if (t !== oran) { oran = t; yaz(); } };
         const ro = new ResizeObserver(olc);
         ro.observe(serit); ro.observe(icerik); ro.observe(sahne);
         olc();
-        window.addEventListener('scroll', kaydir, { passive: true });
-        window.addEventListener('touchstart', dur, { passive: true });
-        serit.addEventListener('touchstart', basla, { passive: true });
-        serit.addEventListener('touchmove', oynat, { passive: true });
-        serit.addEventListener('touchend', birak, { passive: true });
-        serit.addEventListener('touchcancel', birak, { passive: true });
         return () => {
-            dur(); ro.disconnect(); serit.style.transform = ''; icerik.style.transform = ''; kaydirici.kartYolu = 0;
-            window.removeEventListener('scroll', kaydir);
-            window.removeEventListener('touchstart', dur);
-            serit.removeEventListener('touchstart', basla);
-            serit.removeEventListener('touchmove', oynat);
-            serit.removeEventListener('touchend', birak);
-            serit.removeEventListener('touchcancel', birak);
+            ro.disconnect(); kaydirici.kartlar = null; kaydirici.kartYolu = 0;
+            serit.style.transform = ''; icerik.style.transform = '';
         };
     }, [azalt]);
 
